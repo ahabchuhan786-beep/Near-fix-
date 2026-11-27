@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Authenticated user role and private profile metadata isolated to the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "role": { "type": "string", "enum": ["customer", "rider", "merchant"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "role", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Real-time synchronized delivery, shopping, or parcel pickup order shared between customer and riders.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "zone": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dropoffAddress": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "dropoffLat": { "type": "number" },
+        "dropoffLng": { "type": "number" },
+        "shopId": { "type": "string", "maxLength": 80 },
+        "shopName": { "type": "string", "maxLength": 120 },
+        "pickupAddress": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "pickupLat": { "type": "number" },
+        "pickupLng": { "type": "number" },
+        "orderType": { "type": "string", "enum": ["marketplace", "anything_request", "parcel_pickup"] },
+        "pricingMode": { "type": "string", "enum": ["normal", "flex"] },
+        "vehicleType": { "type": "string", "enum": ["bike", "car_van", "parcel_pickup"] },
+        "offeredDeliveryFeePkr": { "type": "number" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "itemsCount": { "type": "number" },
+        "subtotalPkr": { "type": "number" },
+        "deliveryFeePkr": { "type": "number" },
+        "totalPkr": { "type": "number" },
+        "actualSourcedPkr": { "type": "number" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["wallet", "cod", "jazzcash", "easypaisa", "bank_transfer", "card"]
+        },
+        "deliverySpeed": { "type": "string", "enum": ["express", "standard", "scheduled"] },
+        "fleetMode": { "type": "string", "enum": ["nearfix_fleet", "shop_own"] },
+        "deliveryOtp": { "type": "string", "minLength": 4, "maxLength": 8 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "awaiting_quote",
+            "quote_received",
+            "placed",
+            "accepted",
+            "sourcing",
+            "ready_for_pickup",
+            "rider_assigned",
+            "picked_up",
+            "on_the_way",
+            "arriving_soon",
+            "delivered",
+            "cancelled"
+          ]
+        },
+        "customStage": { "type": "string", "maxLength": 60 },
+        "riderUid": { "type": "string", "maxLength": 128 },
+        "riderName": { "type": "string", "maxLength": 100 },
+        "riderEmail": { "type": "string", "maxLength": 160 },
+        "riderPhone": { "type": "string", "maxLength": 30 },
+        "riderRating": { "type": "number" },
+        "riderVehicle": { "type": "string", "maxLength": 80 },
+        "riderProgress": { "type": "number" },
+        "estimatedArrivalLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "customerUid",
+        "customerName",
+        "zone",
+        "dropoffAddress",
+        "dropoffLat",
+        "dropoffLng",
+        "pickupAddress",
+        "pickupLat",
+        "pickupLng",
+        "orderType",
+        "summary",
+        "itemsCount",
+        "deliveryFeePkr",
+        "totalPkr",
+        "paymentMethod",
+        "deliverySpeed",
+        "fleetMode",
+        "deliveryOtp",
+        "status",
+        "riderProgress",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderOffer": {
+      "title": "OrderOffer",
+      "description": "inDrive-style rider fare acceptance or counteroffer bid for a Flex delivery order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "riderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "riderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "riderPhone": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "riderRating": { "type": "number" },
+        "vehicleType": { "type": "string", "enum": ["bike", "car_van", "parcel_pickup"] },
+        "vehiclePlate": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "offeredFeePkr": { "type": "number" },
+        "originalCustomerOfferPkr": { "type": "number" },
+        "etaMinutes": { "type": "number" },
+        "note": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "customerUid",
+        "riderUid",
+        "riderName",
+        "riderPhone",
+        "riderRating",
+        "vehicleType",
+        "vehiclePlate",
+        "offeredFeePkr",
+        "originalCustomerOfferPkr",
+        "etaMinutes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Live GPS telemetry published exclusively by the assigned rider during active delivery.",
+      "type": "object",
+      "properties": {
+        "riderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "gpsStatus": {
+          "type": "string",
+          "enum": ["active", "permission_denied", "unavailable", "timeout", "stopped"]
+        },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "heading": { "type": "number" },
+        "speed": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["riderUid", "active", "gpsStatus", "updatedAt"]
+    },
+    "OrderReview": {
+      "title": "OrderReview",
+      "description": "Customer post-delivery shop and rider rating locked to delivered orders.",
+      "type": "object",
+      "properties": {
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "shopRating": { "type": "number" },
+        "riderRating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerUid", "shopRating", "riderRating", "comment", "createdAt"]
+    },
+    "OrderMessage": {
+      "title": "OrderMessage",
+      "description": "Real-time chat message between customer and assigned rider for an active or completed order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "riderUid": { "type": "string", "maxLength": 128 },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderRole": { "type": "string", "enum": ["customer", "rider"] },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "customerUid",
+        "senderUid",
+        "senderRole",
+        "senderName",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private user account profile isolated to the authenticated owner."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Live order documents synchronized across customer and assigned rider devices."
+    },
+    "/orders/{orderId}/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/OrderOffer" },
+      "description": "Rider price acceptance and counteroffer bids for Flex orders, keyed by riderUid."
+    },
+    "/orders/{orderId}/tracking/{docId}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "Live rider GPS coordinate document ('live') under each order, writable only by the assigned rider during active delivery."
+    },
+    "/orders/{orderId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/OrderReview" },
+      "description": "Customer review document ('customer_review') created after delivery completion."
+    },
+    "/orders/{orderId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/OrderMessage" },
+      "description": "Real-time customer and assigned rider messages scoped to order participants."
+    }
+  }
+}
