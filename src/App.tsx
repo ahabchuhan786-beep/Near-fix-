@@ -87,6 +87,8 @@ import { HeaderMessagesBox } from './components/HeaderMessagesBox';
 import { CartDrawer } from './components/CartDrawer';
 import { WalletModal } from './components/WalletModal';
 import { GlobalLoadingOverlay } from './components/GlobalLoadingOverlay';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
@@ -1998,6 +2000,8 @@ export default function App() {
               </span>
             )}
 
+            <PWAInstallButton compact />
+
             <HeaderMessagesBox
               brandName={brandName}
               orders={mergedOrders}
@@ -2335,6 +2339,8 @@ export default function App() {
         visible={Boolean(globalLoadingMessage)}
         message={globalLoadingMessage}
       />
+
+      <OfflineIndicator />
     </div>
   );
 

@@ -31,6 +31,7 @@ import {
   Share2,
   Shield,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Star,
   Store,
@@ -41,6 +42,7 @@ import {
   Wallet,
   WifiOff,
 } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 import {
   AccountPanelId,
   AccountSession,
@@ -224,6 +226,16 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
   >('wishlist');
   const [notice, setNotice] = useState<string | null>(null);
   const [submittingAction, setSubmittingAction] = useState<string | null>(null);
+  const [apkAvailable, setApkAvailable] = useState(false);
+
+  useEffect(() => {
+    void fetch('/NearFix.apk', { method: 'HEAD' })
+      .then((res) => {
+        const ct = res.headers.get('content-type') || '';
+        setApkAvailable(res.ok && !ct.includes('text/html'));
+      })
+      .catch(() => setApkAvailable(false));
+  }, []);
 
   useEffect(() => {
     if (!initialPanelSignal) return;
@@ -2837,6 +2849,39 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
                   <Download className="w-3.5 h-3.5" />
                   <span>Export Account Data (JSON)</span>
                 </button>
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] space-y-2.5">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-white dark:bg-stone-900 border border-[#d6e4c3] dark:border-[#37462d] flex items-center justify-center shrink-0">
+                      <Smartphone className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264]" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-neutral-900 dark:text-stone-100">
+                        {brandName} Android App &amp; Mobile Install
+                      </p>
+                      <p className="text-[11px] text-neutral-600 dark:text-stone-300">
+                        {apkAvailable
+                          ? 'Download the Android APK directly or install the standalone mobile app.'
+                          : 'Install directly as a standalone mobile app, or publish APK releases via GitHub Actions.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {apkAvailable && (
+                      <a
+                        href="/NearFix.apk"
+                        download="NearFix-v2.5.0.apk"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] rounded-xl transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download NearFix.apk</span>
+                      </a>
+                    )}
+                    <PWAInstallButton />
+                  </div>
+                </div>
               </div>
 
               <div className="p-4 rounded-xl bg-[#faf8f3] dark:bg-stone-800 border border-neutral-200 dark:border-stone-700 space-y-1 text-neutral-600 dark:text-stone-300">
