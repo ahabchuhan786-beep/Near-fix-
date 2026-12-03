@@ -174,7 +174,6 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
     [vehicleType]
   );
 
-  // Smart distance-aware recommended fare calculation
   const fareEstimate = useMemo(() => {
     const km = routeMetrics?.distanceKm ?? 4.5;
     const rawRecommended = activeVehicleMeta.baseFare + km * activeVehicleMeta.perKmRate;
@@ -184,7 +183,6 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
     return { km, recommended, minFair, maxFair };
   }, [activeVehicleMeta, routeMetrics?.distanceKm]);
 
-  // Auto-sync default fare when route/vehicle changes unless user manually adjusted it
   useEffect(() => {
     if (!hasEditedFare) {
       setOfferedFeePkr(fareEstimate.recommended);
@@ -218,12 +216,12 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
     if (offeredFeePkr <= fareEstimate.maxFair) {
       return {
         label: 'Fair market offer — high chance of quick acceptance',
-        tone: 'text-[#3f6212] dark:text-[#bef264]',
+        tone: 'text-[#0f766e] dark:text-[#5eead4]',
       };
     }
     return {
       label: 'Priority boost — instant pickup incentive',
-      tone: 'text-[#3f6212] dark:text-[#bef264]',
+      tone: 'text-[#0f766e] dark:text-[#5eead4]',
     };
   }, [offeredFeePkr, fareEstimate]);
 
@@ -282,9 +280,9 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
   return (
     <div className={`space-y-3.5 animate-slide-up ${embedded ? '' : 'pb-1'}`}>
       {!embedded && (
-        <section className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[#4d7c0f] dark:text-[#bef264]">
+            <p className="text-xs font-semibold text-[#0f766e] dark:text-[#5eead4]">
               {brandName} Flex · Price Negotiation &amp; Dispatch
             </p>
             <h1 className="text-xl font-semibold text-stone-900 dark:text-stone-100 mt-0.5">
@@ -300,7 +298,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
             <button
               type="button"
               onClick={onOpenCart}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#3f6212] dark:text-[#bef264] bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] rounded-xl whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#115e59] dark:text-[#5eead4] bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#b5e9df] dark:border-[#2a3738] rounded-xl whitespace-nowrap shrink-0"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span>Negotiate Bag Delivery ({cartCount})</span>
@@ -310,15 +308,15 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
       )}
 
       {submittedNotice && (
-        <div className="flex items-center gap-2 p-3 bg-[#f4f8ee] dark:bg-[#22291d] border border-[#bef264] dark:border-[#37462d] rounded-xl text-xs text-stone-900 dark:text-stone-100">
-          <CheckCircle2 className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264] shrink-0" />
+        <div className="flex items-center gap-2 p-3 bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#b5e9df] dark:border-[#2a3738] rounded-xl text-xs text-stone-900 dark:text-stone-100">
+          <CheckCircle2 className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4] shrink-0" />
           <span>{submittedNotice}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
         {/* Left: Offer Your Price Form */}
-        <section className="lg:col-span-5 bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3.5 sm:p-4 space-y-3.5 h-fit">
+        <section className="lg:col-span-5 bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3.5 sm:p-4 space-y-3.5 h-fit">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
               1. Select Delivery Vehicle
@@ -327,7 +325,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
               <button
                 type="button"
                 onClick={onOpenCart}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-[#3f6212] dark:text-[#bef264] bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] rounded-lg whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-[#115e59] dark:text-[#5eead4] bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#b5e9df] dark:border-[#2a3738] rounded-lg whitespace-nowrap"
               >
                 <ShoppingBag className="w-3 h-3" />
                 <span>Negotiate Bag ({cartCount})</span>
@@ -351,15 +349,15 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                   onClick={() => handleSelectVehicle(mode.id)}
                   className={`p-3 rounded-xl border text-left transition-colors flex items-start gap-2.5 ${
                     active
-                      ? 'border-[#4d7c0f] bg-[#f4f8ee] dark:bg-[#22291d]'
-                      : 'border-stone-200 dark:border-[#2d3826] bg-[#faf8f3] dark:bg-[#12160f] hover:border-stone-300'
+                      ? 'border-[#0f766e] bg-[#e6f7f4]/80 dark:bg-[#1f2829]'
+                      : 'border-stone-200 dark:border-[#2a3738] bg-stone-50 dark:bg-[#111718] hover:border-stone-300'
                   }`}
                 >
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                       active
-                        ? 'bg-[#4d7c0f] text-white'
-                        : 'bg-white dark:bg-[#1a1f16] text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-[#2d3826]'
+                        ? 'bg-[#0f766e] text-white'
+                        : 'bg-white dark:bg-[#191f20] text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-[#2a3738]'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -369,7 +367,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                       <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">
                         {mode.title}
                       </span>
-                      <span className="text-[10px] font-mono tabular-nums text-[#4d7c0f] dark:text-[#bef264] font-semibold">
+                      <span className="text-[10px] font-mono tabular-nums text-[#0f766e] dark:text-[#5eead4] font-semibold">
                         PKR {estMin}–{estMax}
                       </span>
                     </div>
@@ -384,14 +382,14 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
 
           <form
             onSubmit={handleSubmit}
-            className="space-y-3 pt-2 border-t border-stone-200 dark:border-[#2d3826]"
+            className="space-y-3 pt-2 border-t border-stone-200 dark:border-[#2a3738]"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                 2. Pickup, Drop-off &amp; Package
               </h2>
               {routeMetrics && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#3f6212] dark:text-[#bef264] font-semibold">
+                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#0f766e] dark:text-[#5eead4] font-semibold">
                   <Route className="w-3 h-3" />
                   <span>
                     {routeMetrics.distanceKm} km · {routeMetrics.durationMins} min
@@ -411,7 +409,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                     if (zc) setPickupCoords({ lat: zc.lat, lng: zc.lng });
                   }}
                   aria-label="Pickup zone"
-                  className="sm:col-span-4 w-full h-[38px] px-2.5 text-xs bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100"
+                  className="sm:col-span-4 w-full h-[38px] px-2.5 text-xs bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
                 >
                   {KARACHI_ZONES.map((z) => (
                     <option key={z.zone} value={z.zone}>
@@ -442,7 +440,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                     if (zc) setDropoffCoords({ lat: zc.lat, lng: zc.lng });
                   }}
                   aria-label="Dropoff zone"
-                  className="sm:col-span-4 w-full h-[38px] px-2.5 text-xs bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100"
+                  className="sm:col-span-4 w-full h-[38px] px-2.5 text-xs bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
                 >
                   {KARACHI_ZONES.map((z) => (
                     <option key={z.zone} value={z.zone}>
@@ -478,7 +476,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                     ? 'e.g., 4 grocery cartons & microwave box from Dolmen Mall'
                     : 'e.g., House keys + sealed documents envelope'
                 }
-                className="w-full px-3 py-2 text-xs bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1a1f16] focus:outline-none focus:border-[#4d7c0f]"
+                className="w-full px-3 py-2 text-xs bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#191f20] focus:outline-none focus:border-[#0f766e]"
               />
             </div>
 
@@ -488,13 +486,13 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
                 placeholder="Instructions (call on gate, fragile)"
-                className="px-3 py-2 text-xs bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100"
+                className="px-3 py-2 text-xs bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
               />
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
                 aria-label="Payment method"
-                className="px-3 py-2 text-xs bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100"
+                className="px-3 py-2 text-xs bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
               >
                 <option value="cod">Cash on Delivery (COD)</option>
                 <option value="wallet">
@@ -502,11 +500,12 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                 </option>
                 <option value="jazzcash">JazzCash</option>
                 <option value="easypaisa">Easypaisa</option>
+                <option value="bank_transfer">Bank / Raast IBFT</option>
               </select>
             </div>
 
             {/* 3. Smart Distance-Aware Offer Your Price */}
-            <div className="p-3.5 rounded-xl bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-[#e6f7f4]/70 dark:bg-[#1f2829]/60 border border-[#b5e9df] dark:border-[#2a3738] space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 block">
@@ -514,7 +513,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                   </span>
                   <span className="text-[11px] text-stone-600 dark:text-stone-300">
                     Recommended ({fareEstimate.km} km):{' '}
-                    <strong className="font-mono">PKR {fareEstimate.recommended}</strong>
+                    <strong className="font-mono tabular-nums">PKR {fareEstimate.recommended}</strong>
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -525,11 +524,11 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                       setOfferedFeePkr((v) => Math.max(50, v - 20));
                     }}
                     aria-label="Decrease offered fare by PKR 20"
-                    className="w-7 h-7 rounded-lg bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] flex items-center justify-center text-stone-800 dark:text-stone-100"
+                    className="w-7 h-7 rounded-lg bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] flex items-center justify-center text-stone-800 dark:text-stone-100"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <div className="flex items-center bg-white dark:bg-[#1a1f16] border border-[#4d7c0f] rounded-lg px-2 py-1">
+                  <div className="flex items-center bg-white dark:bg-[#191f20] border border-[#0f766e] rounded-lg px-2 py-1">
                     <span className="text-[11px] font-mono text-stone-500 mr-1">PKR</span>
                     <input
                       type="number"
@@ -551,7 +550,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                       setOfferedFeePkr((v) => Math.min(50000, v + 20));
                     }}
                     aria-label="Increase offered fare by PKR 20"
-                    className="w-7 h-7 rounded-lg bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] flex items-center justify-center text-stone-800 dark:text-stone-100"
+                    className="w-7 h-7 rounded-lg bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] flex items-center justify-center text-stone-800 dark:text-stone-100"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -572,7 +571,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                   setOfferedFeePkr(Number(e.target.value));
                 }}
                 aria-label="Slide to adjust delivery fee"
-                className="w-full accent-[#4d7c0f]"
+                className="w-full accent-[#0f766e]"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -587,7 +586,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                       setHasEditedFare(false);
                       setOfferedFeePkr(fareEstimate.recommended);
                     }}
-                    className="px-2 py-0.5 rounded bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] text-stone-700 dark:text-stone-200 font-mono"
+                    className="px-2 py-0.5 rounded bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] text-stone-700 dark:text-stone-200 font-mono"
                   >
                     Fair {fareEstimate.recommended}
                   </button>
@@ -597,7 +596,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                       setHasEditedFare(true);
                       setOfferedFeePkr((v) => v + 30);
                     }}
-                    className="px-2 py-0.5 rounded bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] text-stone-700 dark:text-stone-200 font-mono"
+                    className="px-2 py-0.5 rounded bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] text-stone-700 dark:text-stone-200 font-mono"
                   >
                     +30
                   </button>
@@ -607,7 +606,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
                       setHasEditedFare(true);
                       setOfferedFeePkr((v) => v + 60);
                     }}
-                    className="px-2 py-0.5 rounded bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] text-stone-700 dark:text-stone-200 font-mono"
+                    className="px-2 py-0.5 rounded bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] text-stone-700 dark:text-stone-200 font-mono"
                   >
                     +60
                   </button>
@@ -618,7 +617,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
             <button
               type="submit"
               disabled={isSubmitting || !itemSummary.trim()}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] disabled:opacity-50 rounded-xl transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-50 rounded-xl transition-colors"
             >
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
@@ -659,7 +658,7 @@ export const FlexDeliveryScreen: React.FC<FlexDeliveryScreenProps> = ({
           </div>
 
           {activeFlexOrders.length === 0 ? (
-            <div className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-6 text-center space-y-1.5">
+            <div className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-6 text-center space-y-1.5">
               <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                 No active Flex requests right now
               </p>

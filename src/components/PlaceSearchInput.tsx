@@ -191,7 +191,7 @@ const PlacesEnabledInput: React.FC<PlaceSearchInputProps> = ({
             if (suggestions.length > 0) setIsOpen(true);
           }}
           placeholder={placeholder}
-          className="w-full px-3 py-2 text-xs bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1a1f16] focus:outline-none focus:border-[#4d7c0f]"
+          className="w-full px-3 py-2 text-xs bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#191f20] focus:outline-none focus:border-[#0f766e]"
         />
         <button
           type="button"
@@ -199,7 +199,7 @@ const PlacesEnabledInput: React.FC<PlaceSearchInputProps> = ({
           disabled={isLocating}
           title="Use my current device GPS location"
           aria-label={`Use my GPS for ${ariaLabel}`}
-          className="px-2.5 py-2 text-[11px] font-semibold text-[#3f6212] dark:text-[#bef264] bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] hover:border-[#4d7c0f] rounded-xl inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+          className="px-2.5 py-2 text-[11px] font-semibold text-[#115e59] dark:text-[#5eead4] bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#ccf0ea] dark:border-[#2a3738] hover:border-[#0f766e] rounded-xl inline-flex items-center gap-1 whitespace-nowrap shrink-0"
         >
           {isLocating ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
@@ -215,15 +215,15 @@ const PlacesEnabledInput: React.FC<PlaceSearchInputProps> = ({
       )}
 
       {isOpen && suggestions.length > 0 && (
-        <div className="absolute left-0 right-0 top-10 z-30 bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-xl shadow-lg overflow-hidden divide-y divide-stone-100 dark:divide-[#2d3826]">
+        <div className="absolute left-0 right-0 top-10 z-30 bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-xl shadow-lg overflow-hidden divide-y divide-stone-100 dark:divide-[#1f2829]">
           {suggestions.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => void handlePickSuggestion(item)}
-              className="w-full text-left px-3 py-2 hover:bg-[#f4f8ee] dark:hover:bg-[#22291d] flex items-start gap-2 text-xs"
+              className="w-full text-left px-3 py-2 hover:bg-[#f5f6f8] dark:hover:bg-[#1f2829] flex items-start gap-2 text-xs"
             >
-              <MapPin className="w-3.5 h-3.5 text-[#4d7c0f] dark:text-[#bef264] shrink-0 mt-0.5" />
+              <MapPin className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4] shrink-0 mt-0.5" />
               <div className="min-w-0">
                 <p className="font-medium text-stone-900 dark:text-stone-100 truncate">
                   {item.mainText}
@@ -279,7 +279,7 @@ const FallbackInput: React.FC<PlaceSearchInputProps> = ({
           aria-label={ariaLabel}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full px-3 py-2 text-xs bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1a1f16] focus:outline-none focus:border-[#4d7c0f]"
+          className="w-full px-3 py-2 text-xs bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#191f20] focus:outline-none focus:border-[#0f766e]"
         />
         <button
           type="button"
@@ -287,7 +287,7 @@ const FallbackInput: React.FC<PlaceSearchInputProps> = ({
           disabled={isLocating}
           title="Use my current device GPS location"
           aria-label={`Use my GPS for ${ariaLabel}`}
-          className="px-2.5 py-2 text-[11px] font-semibold text-[#3f6212] dark:text-[#bef264] bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] hover:border-[#4d7c0f] rounded-xl inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+          className="px-2.5 py-2 text-[11px] font-semibold text-[#115e59] dark:text-[#5eead4] bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#ccf0ea] dark:border-[#2a3738] hover:border-[#0f766e] rounded-xl inline-flex items-center gap-1 whitespace-nowrap shrink-0"
         >
           {isLocating ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />

@@ -3,30 +3,42 @@ import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
   Bike,
+  Bookmark,
   CheckCircle2,
+  Eye,
+  Film,
+  Heart,
+  Lock,
   MapPin,
   MessageCircle,
   Navigation,
   Phone,
+  Plus,
   Receipt,
   Home,
+  Settings,
+  ShieldCheck,
+  Star,
   Truck,
   DollarSign,
   History,
   Loader2,
   LogIn,
   Satellite,
+  Unlock,
   UserCheck,
   WifiOff,
   Car,
   Package,
   Send,
+  Share2,
   X,
 } from 'lucide-react';
 import {
   FlexVehicleType,
   LiveTrackingSnapshot,
   Order,
+  PayoutMethod,
   RequestChatMessage,
   RiderFlexOffer,
   RiderTab,
@@ -68,8 +80,155 @@ interface RiderWorkspaceProps {
   ) => void | Promise<void>;
   onSendRiderChat: (order: Order, text: string) => Promise<void> | void;
   onWithdrawRiderEarnings: (amountPkr: number) => void;
+  settingsSignal?: number;
+  onActiveTabChange?: (tab: RiderTab) => void;
   isLoading?: boolean;
 }
+
+interface RiderRouteClip {
+  id: string;
+  title: string;
+  zone: string;
+  duration: string;
+  views: number;
+  likes: number;
+  shares: number;
+  liked: boolean;
+  saved: boolean;
+  shared: boolean;
+  isPrivate: boolean;
+  tag: string;
+  createdAt: string;
+}
+
+const DEFAULT_RIDER_CLIPS: RiderRouteClip[] = [
+  {
+    id: 'clip-clifton-rush',
+    title: 'Clifton Block 4 → DHA Phase 6 Express Shortcut (Zero Signal Wait)',
+    zone: 'Clifton & DHA Phase 6',
+    duration: '0:42',
+    views: 1280,
+    likes: 184,
+    shares: 42,
+    liked: true,
+    saved: true,
+    shared: false,
+    isPrivate: false,
+    tag: 'Route Story',
+    createdAt: '2h ago',
+  },
+  {
+    id: 'clip-tariq-rd',
+    title: 'Evening Grocery Batching Around Tariq Road & Bahadurabad',
+    zone: 'PECHS & Bahadurabad',
+    duration: '0:58',
+    views: 940,
+    likes: 129,
+    shares: 27,
+    liked: false,
+    saved: true,
+    shared: false,
+    isPrivate: false,
+    tag: 'High-Tip Zone',
+    createdAt: 'Yesterday',
+  },
+  {
+    id: 'clip-saddar-electronics',
+    title: 'Fragile Electronics Sourcing Checklist at Saddar Regal Chowk',
+    zone: 'Saddar & I.I. Chundrigar',
+    duration: '1:05',
+    views: 760,
+    likes: 98,
+    shares: 19,
+    liked: true,
+    saved: false,
+    shared: false,
+    isPrivate: false,
+    tag: 'Custom Errand Tip',
+    createdAt: '3d ago',
+  },
+  {
+    id: 'clip-pod-dha',
+    title: 'Private Dashcam POD · Order #NFX-4082 Handover Clip',
+    zone: 'DHA Phase 5',
+    duration: '0:24',
+    views: 1,
+    likes: 0,
+    shares: 0,
+    liked: false,
+    saved: false,
+    shared: false,
+    isPrivate: true,
+    tag: 'Dashcam Proof',
+    createdAt: 'Today',
+  },
+  {
+    id: 'clip-pod-gulshan',
+    title: 'Private Receipt & Seal Check · Pharmacy Drop #NFX-4079',
+    zone: 'Gulshan Block 13D',
+    duration: '0:19',
+    views: 1,
+    likes: 0,
+    shares: 0,
+    liked: false,
+    saved: false,
+    shared: false,
+    isPrivate: true,
+    tag: 'POD Vault',
+    createdAt: 'Yesterday',
+  },
+];
+
+interface PersistedRiderProfileState {
+  clips?: RiderRouteClip[];
+  savedHotspotIds?: string[];
+  riderVehicleMode?: 'bike' | 'car_van';
+  payoutMethod?: PayoutMethod;
+  payoutDestination?: string;
+}
+
+const RIDER_PROFILE_STORAGE_KEY = 'nearfix_rider_profile_state_v1';
+
+const normalizeRiderClips = (clips: unknown): RiderRouteClip[] => {
+  if (!Array.isArray(clips) || clips.length === 0) return DEFAULT_RIDER_CLIPS;
+  return clips.map((item) => {
+    const c = (item || {}) as Partial<RiderRouteClip>;
+    return {
+      id: c.id || `clip-${Date.now().toString(36)}`,
+      title: c.title || 'Karachi Route Clip',
+      zone: c.zone || 'Clifton & DHA Phase 6',
+      duration: c.duration || '0:35',
+      views: typeof c.views === 'number' ? c.views : 0,
+      likes: typeof c.likes === 'number' ? c.likes : 0,
+      shares: typeof c.shares === 'number' ? c.shares : 0,
+      liked: Boolean(c.liked),
+      saved: Boolean(c.saved),
+      shared: Boolean(c.shared),
+      isPrivate: Boolean(c.isPrivate),
+      tag: c.tag || 'Route Clip',
+      createdAt: c.createdAt || 'Just now',
+    };
+  });
+};
+
+const readPersistedRiderProfileState = (): PersistedRiderProfileState | null => {
+  try {
+    const raw = localStorage.getItem(RIDER_PROFILE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed as PersistedRiderProfileState;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+};
+
+const PAYOUT_LABELS: Record<PayoutMethod, string> = {
+  jazzcash: 'JazzCash Mobile Wallet',
+  easypaisa: 'Easypaisa Mobile Wallet',
+  bank_transfer: 'Bank / Raast IBAN',
+};
 
 export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
   orders,
@@ -86,10 +245,45 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
   onUpdateRiderProgress,
   onSendRiderChat,
   onWithdrawRiderEarnings,
+  settingsSignal = 0,
+  onActiveTabChange,
   isLoading = false,
 }) => {
   const [activeTab, setActiveTab] = useState<RiderTab>('home');
-  const [riderVehicleMode, setRiderVehicleMode] = useState<'bike' | 'car_van'>('bike');
+  const [riderSettingsOpen, setRiderSettingsOpen] = useState(false);
+  const [riderShowcaseTab, setRiderShowcaseTab] = useState<
+    'videos' | 'private_video' | 'saved' | 'liked'
+  >('videos');
+  const [riderClips, setRiderClips] = useState<RiderRouteClip[]>(() => {
+    const profileState = readPersistedRiderProfileState();
+    if (profileState?.clips && profileState.clips.length > 0) {
+      return normalizeRiderClips(profileState.clips);
+    }
+    try {
+      const raw = localStorage.getItem('nearfix_rider_clips_v1');
+      if (raw) {
+        return normalizeRiderClips(JSON.parse(raw));
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_RIDER_CLIPS;
+  });
+  const [showClipComposer, setShowClipComposer] = useState(false);
+  const [clipTitleDraft, setClipTitleDraft] = useState('');
+  const [clipZoneDraft, setClipZoneDraft] = useState('Clifton Block 4 → DHA Phase 6');
+  const [clipPrivateDraft, setClipPrivateDraft] = useState(false);
+  const [savedHotspotIds, setSavedHotspotIds] = useState<string[]>(() => {
+    const profileState = readPersistedRiderProfileState();
+    return Array.isArray(profileState?.savedHotspotIds)
+      ? profileState.savedHotspotIds
+      : ['hs-clifton', 'hs-bahadurabad'];
+  });
+  const [riderNotice, setRiderNotice] = useState<string | null>(null);
+  const [riderVehicleMode, setRiderVehicleMode] = useState<'bike' | 'car_van'>(() => {
+    const profileState = readPersistedRiderProfileState();
+    return profileState?.riderVehicleMode === 'car_van' ? 'car_van' : 'bike';
+  });
   const [receiptInputs, setReceiptInputs] = useState<Record<string, string>>({});
   const [counterFeeInputs, setCounterFeeInputs] = useState<Record<string, string>>({});
   const [counterEtaInputs, setCounterEtaInputs] = useState<Record<string, string>>({});
@@ -97,7 +291,19 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
   const [biddingOrderId, setBiddingOrderId] = useState<string | null>(null);
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
   const [otpErrors, setOtpErrors] = useState<Record<string, string>>({});
-  const [lastWithdrawnPkr, setLastWithdrawnPkr] = useState<number | null>(null);
+  const [payoutMethod, setPayoutMethod] = useState<PayoutMethod>(() => {
+    const profileState = readPersistedRiderProfileState();
+    return profileState?.payoutMethod || 'jazzcash';
+  });
+  const [payoutDestination, setPayoutDestination] = useState(() => {
+    const profileState = readPersistedRiderProfileState();
+    return profileState?.payoutDestination || '0321-9841203';
+  });
+  const [lastPayoutSummary, setLastPayoutSummary] = useState<{
+    amountPkr: number;
+    method: PayoutMethod;
+    destination: string;
+  } | null>(null);
   const [claimingOrderId, setClaimingOrderId] = useState<string | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [isWithdrawing, setIsWithdrawing] = useState(false);
@@ -106,6 +312,89 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
   const [chatDraft, setChatDraft] = useState('');
   const [isSendingChat, setIsSendingChat] = useState(false);
   const [syncedRiderMessages, setSyncedRiderMessages] = useState<RequestChatMessage[]>([]);
+
+  useEffect(() => {
+    onActiveTabChange?.(activeTab);
+  }, [activeTab, onActiveTabChange]);
+
+  useEffect(() => {
+    if (!settingsSignal) return;
+    setRiderSettingsOpen((prev) => !prev);
+  }, [settingsSignal]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('nearfix_rider_clips_v1', JSON.stringify(riderClips));
+      localStorage.setItem(
+        RIDER_PROFILE_STORAGE_KEY,
+        JSON.stringify({
+          clips: riderClips,
+          savedHotspotIds,
+          riderVehicleMode,
+          payoutMethod,
+          payoutDestination,
+        } satisfies PersistedRiderProfileState)
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [riderClips, savedHotspotIds, riderVehicleMode, payoutMethod, payoutDestination]);
+
+  const showRiderToast = (msg: string) => {
+    setRiderNotice(msg);
+    setTimeout(() => {
+      setRiderNotice((curr) => (curr === msg ? null : curr));
+    }, 3000);
+  };
+
+  const handleToggleLikeClip = (clipId: string) => {
+    setRiderClips((prev) =>
+      prev.map((c) =>
+        c.id === clipId
+          ? {
+              ...c,
+              liked: !c.liked,
+              likes: c.liked ? Math.max(0, c.likes - 1) : c.likes + 1,
+            }
+          : c
+      )
+    );
+  };
+
+  const handleToggleSaveClip = (clip: RiderRouteClip) => {
+    setRiderClips((prev) =>
+      prev.map((c) => (c.id === clip.id ? { ...c, saved: !c.saved } : c))
+    );
+    showRiderToast(clip.saved ? 'Removed clip from Saved.' : 'Clip saved to your Rider profile.');
+  };
+
+  const handleShareClip = async (clip: RiderRouteClip) => {
+    setRiderClips((prev) =>
+      prev.map((c) =>
+        c.id === clip.id
+          ? {
+              ...c,
+              shared: true,
+              shares: c.shares + 1,
+            }
+          : c
+      )
+    );
+    const shareText = `${clip.title} (${clip.zone}) · NearFix Rider Route Clip`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({
+          title: clip.title,
+          text: shareText,
+        });
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+      }
+    } catch {
+      // ignore share/clipboard cancellation
+    }
+    showRiderToast('Route clip shared and saved to activity.');
+  };
 
   const riderName = authUser?.displayName || 'Bilal Ahmed';
   const activeVehiclePlate =
@@ -233,8 +522,14 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
     if (riderEarningsPkr <= 0 || isWithdrawing) return;
     setIsWithdrawing(true);
     const payout = riderEarningsPkr;
+    const methodSnapshot = payoutMethod;
+    const destSnapshot = payoutDestination.trim() || 'Linked Account';
     setTimeout(() => {
-      setLastWithdrawnPkr(payout);
+      setLastPayoutSummary({
+        amountPkr: payout,
+        method: methodSnapshot,
+        destination: destSnapshot,
+      });
       onWithdrawRiderEarnings(payout);
       setIsWithdrawing(false);
     }, 280);
@@ -245,11 +540,11 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
   }
 
   return (
-    <div className="flex flex-col gap-2.5 pb-1">
+    <div className="flex flex-col gap-2.5 pb-20">
       {/* Rider 5-Tab Navigation */}
       <nav
         aria-label="Rider navigation"
-        className="flex items-center gap-1.5 bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-1 overflow-x-auto"
+        className="flex items-center gap-1.5 bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-1 overflow-x-auto"
       >
         {(
           [
@@ -273,8 +568,8 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
               onClick={() => setActiveTab(tab.id)}
               className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-xl whitespace-nowrap transition-colors ${
                 active
-                  ? 'bg-[#4d7c0f] text-white'
-                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-[#f4f8ee] dark:hover:bg-[#22291d]'
+                  ? 'bg-[#0f766e] text-white'
+                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-[#e6f7f4]/70 dark:hover:bg-stone-800'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -285,9 +580,9 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
       </nav>
 
       {/* Shift Header */}
-      <section className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-stone-900 dark:bg-[#4d7c0f] text-white flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#0E766E] text-white flex items-center justify-center shrink-0">
             <Bike className="w-5 h-5" />
           </div>
           <div>
@@ -301,16 +596,16 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                 onClick={() =>
                   setRiderVehicleMode((m) => (m === 'bike' ? 'car_van' : 'bike'))
                 }
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#faf8f3] dark:bg-[#22291d] border border-stone-200 dark:border-[#2d3826] text-[11px] font-semibold text-stone-800 dark:text-stone-200 hover:border-[#4d7c0f]"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] text-[11px] font-semibold text-stone-800 dark:text-stone-200 hover:border-[#0f766e]"
               >
                 {riderVehicleMode === 'bike' ? (
                   <>
-                    <Bike className="w-3 h-3 text-[#4d7c0f]" />
+                    <Bike className="w-3 h-3 text-[#0f766e] dark:text-[#5eead4]" />
                     <span>Switch to Car / Van</span>
                   </>
                 ) : (
                   <>
-                    <Car className="w-3 h-3 text-[#4d7c0f]" />
+                    <Car className="w-3 h-3 text-[#0f766e] dark:text-[#5eead4]" />
                     <span>Switch to Bike</span>
                   </>
                 )}
@@ -334,8 +629,8 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
             onClick={onToggleOnline}
             className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 ${
               isOnline
-                ? 'bg-[#4d7c0f] text-white border-[#4d7c0f]'
-                : 'bg-stone-100 dark:bg-[#22291d] text-stone-600 dark:text-stone-300 border-stone-200 dark:border-[#2d3826]'
+                ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                : 'bg-stone-100 dark:bg-[#1f2829] text-stone-600 dark:text-stone-300 border-stone-200 dark:border-[#2a3738]'
             }`}
           >
             {isOnline ? 'Online · GPS Ready' : 'Offline · Paused'}
@@ -345,7 +640,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
 
       {/* Real-Time Multi-Device Sync & GPS Telemetry Card */}
       {!authUser ? (
-        <section className="bg-[#f4f8ee] dark:bg-[#1e2618] border border-[#d6e4c3] dark:border-[#37462d] rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#b5e9df] dark:border-[#2a3738] rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
               Multi-Device Live Dispatch Requires Rider Sign-In
@@ -357,19 +652,19 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
           <button
             type="button"
             onClick={onSignInGoogle}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] rounded-xl whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] rounded-xl whitespace-nowrap shrink-0"
           >
             <LogIn className="w-3.5 h-3.5" />
             <span>Sign in as Rider (Google)</span>
           </button>
         </section>
       ) : (
-        <section className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <section className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
             {isOffline ? (
               <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
             ) : (
-              <Satellite className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264] shrink-0" />
+              <Satellite className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4] shrink-0" />
             )}
             <div>
               <p className="font-semibold text-stone-900 dark:text-stone-100">
@@ -408,7 +703,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
       {(activeTab === 'home' || activeTab === 'deliveries') && (
         <div
           key={`rider-tab-${activeTab}`}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 animate-slide-up"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-3.5"
         >
           <section className="lg:col-span-7 space-y-3">
             <div className="flex items-center justify-between">
@@ -421,7 +716,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
             </div>
 
             {activeGigs.length === 0 ? (
-              <div className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-8 text-center space-y-1.5">
+              <div className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-8 text-center space-y-1.5">
                 <p className="text-sm font-medium text-stone-900 dark:text-stone-100">
                   No active delivery assigned
                 </p>
@@ -445,7 +740,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                 return (
                   <div
                     key={order.id}
-                    className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3 sm:p-4 space-y-3"
+                    className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3 sm:p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
@@ -460,11 +755,11 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                               : 'Marketplace'}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-medium text-[#4d7c0f] dark:text-[#bef264] capitalize">
+                          <span className="font-medium text-[#0f766e] dark:text-[#5eead4] capitalize">
                             {order.status.replace(/_/g, ' ')}
                           </span>
                           {order.isSynced && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#f4f8ee] dark:bg-[#22291d] text-[#4d7c0f] dark:text-[#bef264] text-[10px] font-semibold">
+                            <span className="px-1.5 py-0.5 rounded bg-[#e6f7f4] dark:bg-[#1f2829] text-[#0f766e] dark:text-[#5eead4] text-[10px] font-semibold">
                               Cloud Live
                             </span>
                           )}
@@ -490,9 +785,9 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                     />
 
                     {order.type === 'anything_request' && order.status === 'sourcing' && (
-                      <div className="p-3.5 bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl space-y-2.5">
+                      <div className="p-3.5 bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl space-y-2.5">
                         <div className="flex items-center gap-2 text-xs font-semibold text-stone-900 dark:text-stone-100">
-                          <Receipt className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264]" />
+                          <Receipt className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4]" />
                           <span>
                             Enter Purchased Receipt (Cap: PKR{' '}
                             {order.budgetCapPkr?.toLocaleString()})
@@ -510,7 +805,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                               }))
                             }
                             placeholder="Receipt amount PKR"
-                            className="flex-1 min-w-[150px] px-3 py-2 text-xs font-mono bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-lg text-stone-900 dark:text-stone-100"
+                            className="flex-1 min-w-[150px] px-3 py-2 text-xs font-mono bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-lg text-stone-900 dark:text-stone-100"
                           />
                           <button
                             type="button"
@@ -524,7 +819,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                                   Math.round((order.budgetCapPkr || 1500) * 0.75)
                               )
                             }
-                            className="px-4 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] disabled:opacity-60 rounded-xl whitespace-nowrap"
+                            className="px-4 py-2 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-60 rounded-xl whitespace-nowrap"
                           >
                             Confirm Purchase &amp; Picked Up
                           </button>
@@ -534,7 +829,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
 
                     {/* Synchronized Rider Trip Controls & OTP Delivery Verification */}
                     {isInTransit && (
-                      <div className="p-3.5 bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] rounded-xl space-y-2.5">
+                      <div className="p-3.5 bg-[#e6f7f4]/70 dark:bg-[#1f2829]/60 border border-[#b5e9df] dark:border-[#2a3738] rounded-xl space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-semibold text-stone-900 dark:text-stone-100">
                             Sync Trip Stage &amp; Verify Customer OTP
@@ -550,9 +845,9 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                               type="button"
                               disabled={isBusy}
                               onClick={() => void handleAdvanceStatus(order.id, 'on_the_way', 72)}
-                              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-900 dark:text-stone-100 bg-white dark:bg-[#1a1f16] border border-stone-300 dark:border-[#3d4c33] hover:border-[#4d7c0f] rounded-xl whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-900 dark:text-stone-100 bg-white dark:bg-[#191f20] border border-stone-300 dark:border-[#2a3738] hover:border-[#0f766e] rounded-xl whitespace-nowrap"
                             >
-                              <Navigation className="w-3.5 h-3.5 text-[#4d7c0f] dark:text-[#bef264]" />
+                              <Navigation className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4]" />
                               <span>Start Trip (On the Way)</span>
                             </button>
                           )}
@@ -564,7 +859,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                               onClick={() =>
                                 void handleAdvanceStatus(order.id, 'arriving_soon', 88)
                               }
-                              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-900 dark:text-stone-100 bg-white dark:bg-[#1a1f16] border border-stone-300 dark:border-[#3d4c33] hover:border-[#4d7c0f] rounded-xl whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-900 dark:text-stone-100 bg-white dark:bg-[#191f20] border border-stone-300 dark:border-[#2a3738] hover:border-[#0f766e] rounded-xl whitespace-nowrap"
                             >
                               <Truck className="w-3.5 h-3.5 text-amber-600" />
                               <span>Mark Arriving Soon</span>
@@ -581,13 +876,13 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                               setOtpInputs((prev) => ({ ...prev, [order.id]: e.target.value }))
                             }
                             placeholder="4-digit OTP"
-                            className="w-32 px-3 py-2 text-xs font-mono tabular-nums bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100"
+                            className="w-32 px-3 py-2 text-xs font-mono tabular-nums bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
                           />
                           <button
                             type="button"
                             disabled={completingOrderId === order.id}
                             onClick={() => void handleOtpComplete(order)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] disabled:opacity-60 rounded-xl whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-60 rounded-xl whitespace-nowrap"
                           >
                             {completingOrderId === order.id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
@@ -609,7 +904,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-stone-200 dark:border-[#2d3826]">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-stone-200 dark:border-[#2a3738]">
                       <div className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1.5 min-w-0">
                         <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                         <span className="truncate">
@@ -620,9 +915,9 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <a
                           href="tel:+923008241102"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-stone-800 dark:text-stone-200 bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] hover:border-[#4d7c0f] rounded-xl whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-stone-800 dark:text-stone-200 bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e] rounded-xl whitespace-nowrap"
                         >
-                          <Phone className="w-3.5 h-3.5 text-[#4d7c0f] dark:text-[#bef264]" />
+                          <Phone className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4]" />
                           <span>Call Customer</span>
                         </a>
                         <button
@@ -632,8 +927,8 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                           }
                           className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-xl border whitespace-nowrap ${
                             openChatOrderId === order.id
-                              ? 'bg-[#4d7c0f] text-white border-[#4d7c0f]'
-                              : 'bg-[#faf8f3] dark:bg-[#12160f] text-stone-800 dark:text-stone-200 border-stone-200 dark:border-[#2d3826] hover:border-[#4d7c0f]'
+                              ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                              : 'bg-stone-50 dark:bg-[#1f2829] text-stone-800 dark:text-stone-200 border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e]'
                           }`}
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
@@ -645,7 +940,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleAdvanceStatus(order.id, 'picked_up', 50)}
-                            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-stone-900 dark:bg-[#4d7c0f] hover:bg-[#4d7c0f] dark:hover:bg-[#3f6212] disabled:opacity-60 rounded-xl whitespace-nowrap"
+                            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0E766E] hover:bg-[#095c55] disabled:opacity-60 rounded-xl whitespace-nowrap transition-colors"
                           >
                             Confirm Shop Pickup
                           </button>
@@ -655,7 +950,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
 
                     {/* Customer Chat Drawer for Rider */}
                     {openChatOrderId === order.id && (
-                      <div className="p-3 rounded-xl bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] space-y-2">
+                      <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold text-stone-900 dark:text-stone-100">
                             Chat with {order.customerName || 'Customer'} (#{order.id})
@@ -691,8 +986,8 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                                   key={msg.id}
                                   className={`p-2 rounded-lg ${
                                     isMine
-                                      ? 'bg-[#4d7c0f] text-white ml-8'
-                                      : 'bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] text-stone-800 dark:text-stone-200 mr-8'
+                                      ? 'bg-[#0f766e] text-white ml-8'
+                                      : 'bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] text-stone-800 dark:text-stone-200 mr-8'
                                   }`}
                                 >
                                   <p>{msg.text}</p>
@@ -724,12 +1019,12 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                             value={chatDraft}
                             onChange={(e) => setChatDraft(e.target.value)}
                             placeholder="Message customer (e.g., Reached main gate)..."
-                            className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-lg text-stone-900 dark:text-stone-100"
+                            className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-lg text-stone-900 dark:text-stone-100"
                           />
                           <button
                             type="submit"
                             disabled={isSendingChat || !chatDraft.trim()}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] disabled:opacity-50 rounded-lg"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-50 rounded-lg"
                           >
                             <Send className="w-3 h-3" />
                             <span>Send</span>
@@ -744,7 +1039,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
           </section>
 
           <aside className="lg:col-span-5 space-y-3">
-            <div className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3 sm:p-4 space-y-2.5">
+            <div className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3 sm:p-4 space-y-2.5">
               <div className="flex items-center justify-between">
                 <h2 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100">
                   Available Requests
@@ -756,14 +1051,14 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
 
               {!isOnline ? (
                 <p className="text-xs text-stone-500 dark:text-stone-400 py-3">
-                  Switch your shift status to Online to receive gigs.
+                  Switch your shift status to Online to receive Flex requests.
                 </p>
               ) : availableGigs.length === 0 ? (
                 <p className="text-xs text-stone-500 dark:text-stone-400 py-3">
-                  No unassigned gigs in your zone right now.
+                  No unassigned Flex requests in your zone right now.
                 </p>
               ) : (
-                <div className="divide-y divide-stone-200 dark:divide-[#2d3826]">
+                <div className="divide-y divide-stone-200 dark:divide-[#2a3738]">
                   {availableGigs.map((gig) => {
                     const isFlex = gig.pricingMode === 'flex';
                     const customerOfferFee =
@@ -834,12 +1129,12 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                               </span>
                             </span>
                             {gig.isSynced && (
-                              <span className="px-1.5 py-0.5 rounded bg-[#f4f8ee] dark:bg-[#22291d] text-[#4d7c0f] dark:text-[#bef264] text-[10px] font-semibold">
+                              <span className="px-1.5 py-0.5 rounded bg-[#e6f7f4] dark:bg-[#1f2829] text-[#0f766e] dark:text-[#5eead4] text-[10px] font-semibold">
                                 Cloud Live
                               </span>
                             )}
                           </div>
-                          <span className="font-mono tabular-nums font-semibold text-[#4d7c0f] dark:text-[#bef264] shrink-0">
+                          <span className="font-mono tabular-nums font-semibold text-[#0f766e] dark:text-[#5eead4] shrink-0">
                             Offer: PKR{' '}
                             {(
                               customerOfferFee + Math.round(gig.expressFeePkr * 0.7)
@@ -860,7 +1155,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                         {isFlex ? (
                           <div className="space-y-2 pt-1">
                             {myExistingOffer && (
-                              <div className="px-3 py-2 rounded-xl bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] text-[11px] text-[#3f6212] dark:text-[#bef264] flex items-center justify-between gap-2">
+                              <div className="px-3 py-2 rounded-xl bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#b5e9df] dark:border-[#2a3738] text-[11px] text-[#0f766e] dark:text-[#5eead4] flex items-center justify-between gap-2">
                                 <span>
                                   Your bid sent: PKR {myExistingOffer.offeredFeePkr.toLocaleString()} ·{' '}
                                   {myExistingOffer.etaMinutes} min ETA ({myExistingOffer.status})
@@ -872,7 +1167,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                               <button
                                 type="button"
                                 onClick={onSignInGoogle}
-                                className="w-full py-2 text-xs font-semibold text-white bg-stone-900 dark:bg-[#4d7c0f] rounded-xl"
+                                className="w-full py-2 text-xs font-semibold text-white bg-[#0E766E] hover:bg-[#095c55] rounded-xl transition-colors"
                               >
                                 Sign in with Google to Bid
                               </button>
@@ -887,7 +1182,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                                       `Accepted your PKR ${customerOfferFee} offer.`
                                     )
                                   }
-                                  className="w-full py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] disabled:opacity-60 rounded-xl transition-colors"
+                                  className="w-full py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-60 rounded-xl transition-colors"
                                 >
                                   {isBidding && (
                                     <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
@@ -913,7 +1208,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                                       }))
                                     }
                                     aria-label="Counteroffer fee PKR"
-                                    className="w-24 px-2.5 py-1.5 text-xs font-mono tabular-nums bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-lg text-stone-900 dark:text-stone-100"
+                                    className="w-24 px-2.5 py-1.5 text-xs font-mono tabular-nums bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] rounded-lg text-stone-900 dark:text-stone-100"
                                   />
                                   <input
                                     type="number"
@@ -928,7 +1223,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                                     }
                                     aria-label="Arrival ETA minutes"
                                     title="Arrival ETA (mins)"
-                                    className="w-16 px-2 py-1.5 text-xs font-mono tabular-nums bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-lg text-stone-900 dark:text-stone-100"
+                                    className="w-16 px-2 py-1.5 text-xs font-mono tabular-nums bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] rounded-lg text-stone-900 dark:text-stone-100"
                                   />
                                   <span className="text-[11px] text-stone-500 dark:text-stone-400">
                                     min
@@ -942,9 +1237,9 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                                         `Counteroffer: PKR ${counterVal} · arriving in ${etaVal} mins.`
                                       )
                                     }
-                                    className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-stone-900 dark:text-stone-100 bg-[#faf8f3] dark:bg-[#22291d] border border-stone-300 dark:border-[#3d4c33] hover:border-[#4d7c0f] disabled:opacity-60 rounded-lg whitespace-nowrap"
+                                    className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-stone-900 dark:text-stone-100 bg-stone-50 dark:bg-[#1f2829] border border-stone-300 dark:border-[#2a3738] hover:border-[#0f766e] disabled:opacity-60 rounded-lg whitespace-nowrap"
                                   >
-                                    <Send className="w-3 h-3 text-[#4d7c0f] dark:text-[#bef264]" />
+                                    <Send className="w-3 h-3 text-[#0f766e] dark:text-[#5eead4]" />
                                     <span>Counter PKR {counterVal}</span>
                                   </button>
                                 </div>
@@ -964,7 +1259,7 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                                 setClaimingOrderId(null);
                               }
                             }}
-                            className="w-full py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-stone-900 dark:bg-[#4d7c0f] hover:bg-[#4d7c0f] dark:hover:bg-[#3f6212] disabled:opacity-60 rounded-xl transition-colors"
+                            className="w-full py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-[#0E766E] hover:bg-[#095c55] disabled:opacity-60 rounded-xl transition-colors"
                           >
                             {claimingOrderId === gig.id && (
                               <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
@@ -992,22 +1287,22 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
       {activeTab === 'earnings' && (
         <section
           key="rider-tab-earnings"
-          className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3 sm:p-4 space-y-3 animate-slide-up"
+          className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3.5 sm:p-4 space-y-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100">
-                Rider Earnings &amp; Wallet
+                Rider Earnings &amp; Instant Payouts
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Instant withdrawals via Easypaisa, JazzCash, or Bank Transfer
+                Withdraw directly to JazzCash, Easypaisa, or Bank Raast IBAN
               </p>
             </div>
             <button
               type="button"
               disabled={riderEarningsPkr <= 0 || isWithdrawing}
               onClick={handleWithdraw}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] disabled:opacity-40 rounded-xl whitespace-nowrap transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-40 rounded-xl whitespace-nowrap transition-colors"
             >
               {isWithdrawing && (
                 <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
@@ -1015,25 +1310,62 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
               <span>{isWithdrawing ? 'Processing...' : 'Request Instant Withdrawal'}</span>
             </button>
           </div>
-          {lastWithdrawnPkr !== null && (
-            <p className="text-xs text-[#4d7c0f] dark:text-[#bef264] bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] rounded-xl p-3">
-              Withdrawal request for PKR {lastWithdrawnPkr.toLocaleString()} sent to JazzCash payout.
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738]">
+            <div>
+              <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                Withdrawal Channel
+              </label>
+              <select
+                value={payoutMethod}
+                onChange={(e) => setPayoutMethod(e.target.value as PayoutMethod)}
+                aria-label="Rider payout channel"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100 focus:outline-none focus:border-[#0f766e]"
+              >
+                <option value="jazzcash">JazzCash Mobile Wallet</option>
+                <option value="easypaisa">Easypaisa Mobile Wallet</option>
+                <option value="bank_transfer">Bank / Raast IBAN</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                Account / Mobile / IBAN #
+              </label>
+              <input
+                type="text"
+                value={payoutDestination}
+                onChange={(e) => setPayoutDestination(e.target.value)}
+                placeholder="e.g. 0321-9841203 or PK12MEZN..."
+                className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100 focus:outline-none focus:border-[#0f766e]"
+              />
+            </div>
+          </div>
+
+          {lastPayoutSummary && (
+            <p className="text-xs text-[#0f766e] dark:text-[#5eead4] bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#b5e9df] dark:border-[#2a3738] rounded-xl p-3">
+              Withdrawal request for{' '}
+              <strong className="font-mono tabular-nums">
+                PKR {lastPayoutSummary.amountPkr.toLocaleString()}
+              </strong>{' '}
+              dispatched via <strong>{PAYOUT_LABELS[lastPayoutSummary.method]}</strong> (
+              <span className="font-mono">{lastPayoutSummary.destination}</span>).
             </p>
           )}
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div className="p-4 border border-stone-200 dark:border-[#2d3826] rounded-xl bg-[#faf8f3] dark:bg-[#12160f]">
+            <div className="p-4 border border-stone-200 dark:border-[#2a3738] rounded-xl bg-stone-50 dark:bg-[#111718]">
               <p className="text-xs text-stone-500 dark:text-stone-400">Available Earnings</p>
               <p className="text-xl font-semibold font-mono tabular-nums text-stone-900 dark:text-stone-100 mt-1">
                 PKR {riderEarningsPkr.toLocaleString()}
               </p>
             </div>
-            <div className="p-4 border border-stone-200 dark:border-[#2d3826] rounded-xl bg-[#faf8f3] dark:bg-[#12160f]">
+            <div className="p-4 border border-stone-200 dark:border-[#2a3738] rounded-xl bg-stone-50 dark:bg-[#111718]">
               <p className="text-xs text-stone-500 dark:text-stone-400">Weekly Bonus Progress</p>
               <p className="text-xl font-semibold font-mono tabular-nums text-stone-900 dark:text-stone-100 mt-1">
                 PKR 6,400
               </p>
             </div>
-            <div className="p-4 border border-stone-200 dark:border-[#2d3826] rounded-xl bg-[#faf8f3] dark:bg-[#12160f]">
+            <div className="p-4 border border-stone-200 dark:border-[#2a3738] rounded-xl bg-stone-50 dark:bg-[#111718]">
               <p className="text-xs text-stone-500 dark:text-stone-400">Customer Rating</p>
               <p className="text-xl font-semibold font-mono tabular-nums text-stone-900 dark:text-stone-100 mt-1">
                 4.9 / 5.0
@@ -1043,67 +1375,843 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
         </section>
       )}
 
-      {/* HISTORY & ACCOUNT */}
-      {(activeTab === 'history' || activeTab === 'account') && (
+      {/* HISTORY TAB */}
+      {activeTab === 'history' && (
         <section
-          key={`rider-tab-${activeTab}`}
-          className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3 sm:p-4 space-y-2.5 animate-slide-up"
+          key="rider-tab-history"
+          className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3 sm:p-4 space-y-2.5"
         >
           <h2 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100">
-            {activeTab === 'history'
-              ? 'Completed Delivery History'
-              : 'Rider Verification Profile'}
+            Completed Delivery History
           </h2>
-          {activeTab === 'history' ? (
-            completedGigs.length === 0 ? (
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                No completed deliveries in this session yet.
-              </p>
-            ) : (
-              <div className="divide-y divide-stone-100 dark:divide-[#2d3826] text-xs">
-                {completedGigs.map((g) => (
-                  <div key={g.id} className="py-2.5 flex justify-between">
-                    <span className="text-stone-700 dark:text-stone-300">
-                      #{g.id} · {g.customerAddress}
-                    </span>
-                    <span className="font-mono font-semibold text-[#4d7c0f] dark:text-[#bef264]">
-                      +PKR {g.deliveryFeePkr.toLocaleString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )
+          {completedGigs.length === 0 ? (
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              No completed deliveries in this session yet.
+            </p>
           ) : (
-            <div className="divide-y divide-stone-100 dark:divide-[#2d3826] text-xs">
-              <div className="py-2.5 flex justify-between">
-                <span className="text-stone-500 dark:text-stone-400">
-                  CNIC &amp; Driving License
-                </span>
-                <span className="font-semibold text-[#4d7c0f] dark:text-[#bef264]">Verified</span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="text-stone-500 dark:text-stone-400">Registered Vehicle</span>
-                <span className="font-semibold text-stone-900 dark:text-stone-100">
-                  Honda CD 70 (KHI-4821)
-                </span>
-              </div>
-              <div className="py-2.5 flex justify-between">
-                <span className="text-stone-500 dark:text-stone-400">Assigned Zone</span>
-                <span className="font-semibold text-stone-900 dark:text-stone-100">
-                  Clifton &amp; DHA Phase 6
-                </span>
-              </div>
+            <div className="divide-y divide-stone-100 dark:divide-[#2a3738] text-xs">
+              {completedGigs.map((g) => (
+                <div key={g.id} className="py-2.5 flex justify-between">
+                  <span className="text-stone-700 dark:text-stone-300">
+                    #{g.id} · {g.customerAddress}
+                  </span>
+                  <span className="font-mono font-semibold text-[#0f766e] dark:text-[#5eead4]">
+                    +PKR {g.deliveryFeePkr.toLocaleString()}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
         </section>
       )}
 
-      {/* Persistent Bottom Navigation */}
-      <nav
-        aria-label="Rider bottom navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-[#4d7c0f]/95 backdrop-blur-md text-white shadow-[0_-4px_20px_rgba(0,0,0,0.14)] border-t border-[#65a30d]/40"
-      >
-        <div className="max-w-7xl mx-auto grid grid-cols-5 h-14">
+      {/* RIDER ACCOUNT SHOWCASE TAB (Essential Verification Info + TikTok Videos/Private/Save/Like) */}
+      {activeTab === 'account' && (
+        <div key="rider-tab-account" className="space-y-3">
+          {/* Essential Rider Verification & Shift Profile Header */}
+          <section className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="flex items-start gap-3.5 min-w-0">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#e6f7f4] dark:bg-[#1f2829] border-2 border-[#b5e9df] dark:border-[#2a3738] flex items-center justify-center text-xl font-bold text-[#0f766e] dark:text-[#5eead4] shrink-0">
+                  {riderName
+                    .split(' ')
+                    .map((n) => n[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#0f766e] dark:text-[#5eead4]">
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    <span>CNIC &amp; Driving License Verified</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{isOnline ? 'Shift Online' : 'Shift Offline'}</span>
+                  </div>
+                  <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 truncate">
+                    {riderName}
+                  </h2>
+                  <p className="text-xs font-mono text-stone-500 dark:text-stone-400 truncate">
+                    {activeVehiclePlate} · Clifton &amp; DHA Phase 6
+                  </p>
+                  <p className="text-[11px] text-stone-600 dark:text-stone-300 flex items-center gap-1.5">
+                    <Satellite className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4]" />
+                    <span>
+                      GPS: {gpsState.status === 'active' ? 'Live Telemetry Broadcasting' : 'Standby'} ·{' '}
+                      4.9★ ({completedGigs.length + 142} trips)
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={onToggleOnline}
+                  className={`px-3 py-2 min-h-[38px] text-xs font-semibold rounded-xl border whitespace-nowrap ${
+                    isOnline
+                      ? 'bg-[#e6f7f4] dark:bg-[#1f2829] border-[#b5e9df] dark:border-[#2a3738] text-[#115e59] dark:text-[#5eead4]'
+                      : 'bg-stone-100 dark:bg-[#1f2829] border-stone-300 dark:border-[#2a3738] text-stone-700 dark:text-stone-300'
+                  }`}
+                >
+                  {isOnline ? 'Go Offline' : 'Go Online'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('earnings')}
+                  className="px-3 py-2 min-h-[38px] text-xs font-semibold bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e] rounded-xl text-stone-800 dark:text-stone-200 whitespace-nowrap"
+                >
+                  PKR {riderEarningsPkr.toLocaleString()}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRiderSettingsOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold bg-[#0f766e] hover:bg-[#115e59] text-white rounded-xl whitespace-nowrap"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Rider Settings</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Weekly Bonus Progress Bar */}
+            <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#1f2829]/70 border border-stone-200 dark:border-[#2a3738] space-y-1.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-stone-800 dark:text-stone-200">
+                  Weekly Karachi Rider Bonus Tier
+                </span>
+                <span className="font-mono font-bold text-[#0f766e] dark:text-[#5eead4] tabular-nums">
+                  PKR 6,400 / PKR 8,000 (80%)
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-stone-200 dark:bg-[#111718] overflow-hidden">
+                <div className="h-full w-4/5 bg-[#0f766e] dark:bg-[#5eead4] rounded-full" />
+              </div>
+            </div>
+
+            {/* TikTok-Style Stats Row */}
+            <div className="grid grid-cols-4 gap-2 pt-2 border-t border-stone-100 dark:border-[#2a3738] text-center">
+              <button
+                type="button"
+                onClick={() => setRiderShowcaseTab('videos')}
+                className="py-2 px-2 rounded-xl bg-stone-50 dark:bg-[#1f2829]/80 hover:border-[#0f766e] border border-stone-200 dark:border-[#2a3738]"
+              >
+                <p className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100 tabular-nums">
+                  {riderClips.filter((c) => !c.isPrivate).length}
+                </p>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400">Videos</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRiderShowcaseTab('private_video')}
+                className="py-2 px-2 rounded-xl bg-stone-50 dark:bg-[#1f2829]/80 hover:border-[#0f766e] border border-stone-200 dark:border-[#2a3738]"
+              >
+                <p className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100 tabular-nums">
+                  {riderClips.filter((c) => c.isPrivate).length}
+                </p>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400">Private</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRiderShowcaseTab('saved')}
+                className="py-2 px-2 rounded-xl bg-stone-50 dark:bg-[#1f2829]/80 hover:border-[#0f766e] border border-stone-200 dark:border-[#2a3738]"
+              >
+                <p className="font-mono font-bold text-sm sm:text-base text-[#0f766e] dark:text-[#5eead4] tabular-nums">
+                  {riderClips.filter((c) => c.saved).length + savedHotspotIds.length}
+                </p>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400">Saved</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRiderShowcaseTab('liked')}
+                className="py-2 px-2 rounded-xl bg-stone-50 dark:bg-[#1f2829]/80 hover:border-[#0f766e] border border-stone-200 dark:border-[#2a3738]"
+              >
+                <p className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100 tabular-nums">
+                  {riderClips.filter((c) => c.liked).length + 3}
+                </p>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400">Liked</p>
+              </button>
+            </div>
+          </section>
+
+          {riderNotice && (
+            <div className="flex items-center gap-2 p-3 bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#b5e9df] dark:border-[#2a3738] rounded-xl text-xs text-stone-900 dark:text-stone-100">
+              <CheckCircle2 className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4] shrink-0" />
+              <span>{riderNotice}</span>
+            </div>
+          )}
+
+          {/* TikTok-Style 4-Tab Rider Media & Data Showcase */}
+          <section className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3 sm:p-4 space-y-3.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-stone-200 dark:border-[#2a3738] pb-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {(
+                  [
+                    {
+                      id: 'videos',
+                      label: 'Videos',
+                      count: riderClips.filter((c) => !c.isPrivate).length,
+                      icon: Film,
+                    },
+                    {
+                      id: 'private_video',
+                      label: 'Private Video',
+                      count: riderClips.filter((c) => c.isPrivate).length,
+                      icon: Lock,
+                    },
+                    {
+                      id: 'saved',
+                      label: 'Save',
+                      count: riderClips.filter((c) => c.saved).length + savedHotspotIds.length,
+                      icon: Bookmark,
+                    },
+                    {
+                      id: 'liked',
+                      label: 'Like',
+                      count: riderClips.filter((c) => c.liked).length + 3,
+                      icon: Heart,
+                    },
+                  ] as const
+                ).map((t) => {
+                  const Icon = t.icon;
+                  const active = riderShowcaseTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setRiderShowcaseTab(t.id)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl border whitespace-nowrap shrink-0 transition-colors ${
+                        active
+                          ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                          : 'bg-stone-50 dark:bg-[#1f2829] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{t.label}</span>
+                      <span
+                        className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md tabular-nums ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-stone-200/80 dark:bg-[#2a3738] text-stone-700 dark:text-stone-200'
+                        }`}
+                      >
+                        {t.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowClipComposer((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#0f766e] hover:bg-[#115e59] text-white rounded-xl whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{showClipComposer ? 'Close Form' : 'Post Route Clip'}</span>
+              </button>
+            </div>
+
+            {showClipComposer && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const title = clipTitleDraft.trim();
+                  if (!title) return;
+                  const newClip: RiderRouteClip = {
+                    id: `clip-${Date.now().toString(36)}`,
+                    title,
+                    zone: clipZoneDraft.trim() || 'Clifton & DHA Phase 6',
+                    duration: '0:35',
+                    views: clipPrivateDraft ? 1 : 48,
+                    likes: 0,
+                    shares: 0,
+                    liked: false,
+                    saved: false,
+                    shared: false,
+                    isPrivate: clipPrivateDraft,
+                    tag: clipPrivateDraft ? 'Private POD' : 'Route Clip',
+                    createdAt: 'Just now',
+                  };
+                  setRiderClips((prev) => [newClip, ...prev]);
+                  setClipTitleDraft('');
+                  setShowClipComposer(false);
+                  setRiderShowcaseTab(clipPrivateDraft ? 'private_video' : 'videos');
+                  showRiderToast(
+                    clipPrivateDraft
+                      ? 'Private POD/dashcam clip saved.'
+                      : 'Public route clip published to your rider feed.'
+                  );
+                }}
+                className="p-3 rounded-xl bg-stone-50 dark:bg-[#1f2829]/70 border border-stone-200 dark:border-[#2a3738] space-y-2.5 text-xs"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={clipTitleDraft}
+                    onChange={(e) => setClipTitleDraft(e.target.value)}
+                    placeholder="Clip title (e.g. Fast Shahrah-e-Faisal bypass)"
+                    className="px-3 py-2 bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                  <input
+                    type="text"
+                    value={clipZoneDraft}
+                    onChange={(e) => setClipZoneDraft(e.target.value)}
+                    placeholder="Karachi route zone"
+                    className="px-3 py-2 bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-2 text-stone-700 dark:text-stone-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={clipPrivateDraft}
+                      onChange={(e) => setClipPrivateDraft(e.target.checked)}
+                      className="rounded border-stone-300 accent-[#0f766e]"
+                    />
+                    <span>Save as Private Video (Rider-only POD / Dashcam)</span>
+                  </label>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 font-semibold bg-[#0f766e] hover:bg-[#115e59] text-white rounded-xl"
+                  >
+                    Publish Clip
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* 1. PUBLIC ROUTE VIDEOS TAB */}
+            {riderShowcaseTab === 'videos' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                {riderClips
+                  .filter((c) => !c.isPrivate)
+                  .map((clip) => (
+                    <article
+                      key={clip.id}
+                      className="rounded-xl border border-stone-200 dark:border-[#2a3738] bg-stone-50/70 dark:bg-[#1f2829]/50 overflow-hidden flex flex-col justify-between"
+                    >
+                      <div className="relative aspect-[16/10] bg-gradient-to-br from-[#191f20] via-[#1f2829] to-[#0f766e] p-3 flex flex-col justify-between text-white">
+                        <div className="flex items-center justify-between text-[10px] font-mono">
+                          <span className="px-2 py-0.5 rounded-md bg-black/40 border border-white/15">
+                            {clip.tag}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-black/40">{clip.duration}</span>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[11px] text-[#5eead4] font-semibold flex items-center gap-1">
+                            <MapPin className="w-3 h-3" />
+                            <span>{clip.zone}</span>
+                          </p>
+                          <p className="text-xs font-semibold line-clamp-2">{clip.title}</p>
+                        </div>
+                      </div>
+                      <div className="p-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-stone-500 dark:text-stone-400 inline-flex items-center gap-1 font-mono tabular-nums">
+                          <Eye className="w-3.5 h-3.5" />
+                          {clip.views.toLocaleString()} · {clip.createdAt}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleLikeClip(clip.id)}
+                            aria-label={clip.liked ? `Unlike ${clip.title}` : `Like ${clip.title}`}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap ${
+                              clip.liked
+                                ? 'bg-rose-600 text-white border-rose-500'
+                                : 'bg-white dark:bg-[#191f20] text-stone-700 dark:text-stone-200 border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e]'
+                            }`}
+                          >
+                            <Heart className="w-3 h-3" />
+                            <span>Like</span>
+                            <span className="font-mono tabular-nums">{clip.likes}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleShareClip(clip)}
+                            aria-label={`Share ${clip.title}`}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap ${
+                              clip.shared
+                                ? 'bg-[#e6f7f4] dark:bg-[#2a3738] text-[#115e59] dark:text-[#5eead4] border-[#0f766e]'
+                                : 'bg-white dark:bg-[#191f20] text-stone-700 dark:text-stone-200 border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e]'
+                            }`}
+                          >
+                            <Share2 className="w-3 h-3" />
+                            <span>Share</span>
+                            <span className="font-mono tabular-nums">{clip.shares}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSaveClip(clip)}
+                            aria-label={clip.saved ? `Unsave ${clip.title}` : `Save ${clip.title}`}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium whitespace-nowrap ${
+                              clip.saved
+                                ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                                : 'bg-white dark:bg-[#191f20] text-stone-700 dark:text-stone-200 border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e]'
+                            }`}
+                          >
+                            <Bookmark className="w-3 h-3" />
+                            <span>{clip.saved ? 'Saved' : 'Save'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+              </div>
+            )}
+
+            {/* 2. PRIVATE VIDEO & VERIFICATION DOCS TAB */}
+            {riderShowcaseTab === 'private_video' && (
+              <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {riderClips
+                    .filter((c) => c.isPrivate)
+                    .map((clip) => (
+                      <div
+                        key={clip.id}
+                        className="p-3 rounded-xl border border-stone-200 dark:border-[#2a3738] bg-stone-50 dark:bg-[#1f2829]/60 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
+                              <Lock className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4]" />
+                              <span>{clip.title}</span>
+                            </p>
+                            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                              {clip.zone} · {clip.duration} · {clip.tag} · {clip.createdAt}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between pt-2 border-t border-stone-200/70 dark:border-[#2a3738]">
+                          <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                            Visible only to you &amp; dispute audit
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRiderClips((prev) =>
+                                prev.map((c) =>
+                                  c.id === clip.id ? { ...c, isPrivate: false } : c
+                                )
+                              );
+                              showRiderToast('Clip moved to public Videos.');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0f766e] text-white font-semibold rounded-lg"
+                          >
+                            <Unlock className="w-3 h-3" />
+                            <span>Make Public</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+
+                {/* Essential Private Compliance Cards */}
+                <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#1f2829]/70 border border-stone-200 dark:border-[#2a3738] divide-y divide-stone-200 dark:divide-[#2a3738]">
+                  <div className="py-2 flex justify-between">
+                    <span className="text-stone-500 dark:text-stone-400">
+                      CNIC &amp; Driving License
+                    </span>
+                    <span className="font-semibold text-[#0f766e] dark:text-[#5eead4]">
+                      Verified (CNIC 42101-****391-7)
+                    </span>
+                  </div>
+                  <div className="py-2 flex justify-between">
+                    <span className="text-stone-500 dark:text-stone-400">Registered Vehicle</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">
+                      {activeVehiclePlate}
+                    </span>
+                  </div>
+                  <div className="py-2 flex justify-between">
+                    <span className="text-stone-500 dark:text-stone-400">Payout Channel</span>
+                    <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
+                      {PAYOUT_LABELS[payoutMethod]} · {payoutDestination}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 3. SAVE TAB (Saved Route Clips, Hotspots & Open Flex Requests) */}
+            {riderShowcaseTab === 'saved' && (
+              <div className="space-y-4 text-xs">
+                <div className="space-y-2">
+                  <p className="font-semibold text-stone-900 dark:text-stone-100">
+                    Saved High-Tip Zones &amp; Pickup Hotspots
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {[
+                      {
+                        id: 'hs-clifton',
+                        name: 'Clifton Block 4 & Boat Basin',
+                        avgTip: 'Avg Fare PKR 240 · Peak 6–11 PM',
+                      },
+                      {
+                        id: 'hs-bahadurabad',
+                        name: 'Bahadurabad & Tariq Road',
+                        avgTip: 'Avg Fare PKR 210 · High Batching',
+                      },
+                      {
+                        id: 'hs-dha6',
+                        name: 'DHA Phase 6 Bukhari Commercial',
+                        avgTip: 'Avg Fare PKR 280 · Top Tips',
+                      },
+                    ].map((hs) => {
+                      const isSaved = savedHotspotIds.includes(hs.id);
+                      return (
+                        <div
+                          key={hs.id}
+                          className="p-3 rounded-xl border border-stone-200 dark:border-[#2a3738] bg-stone-50 dark:bg-[#1f2829]/60 flex items-start justify-between gap-2"
+                        >
+                          <div>
+                            <p className="font-semibold text-stone-900 dark:text-stone-100">
+                              {hs.name}
+                            </p>
+                            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                              {hs.avgTip}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSavedHotspotIds((prev) =>
+                                prev.includes(hs.id)
+                                  ? prev.filter((id) => id !== hs.id)
+                                  : [...prev, hs.id]
+                              )
+                            }
+                            className={`p-1.5 rounded-lg border shrink-0 ${
+                              isSaved
+                                ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                                : 'bg-white dark:bg-[#191f20] text-stone-500 border-stone-200 dark:border-[#2a3738]'
+                            }`}
+                            aria-label={`Toggle save ${hs.name}`}
+                          >
+                            <Bookmark className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-3 border-t border-stone-200 dark:border-[#2a3738]">
+                  <p className="font-semibold text-stone-900 dark:text-stone-100">
+                    Saved Route Clips ({riderClips.filter((c) => c.saved).length})
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {riderClips
+                      .filter((c) => c.saved)
+                      .map((clip) => (
+                        <div
+                          key={clip.id}
+                          className="p-3 rounded-xl border border-stone-200 dark:border-[#2a3738] bg-stone-50 dark:bg-[#1f2829]/60 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-stone-900 dark:text-stone-100 truncate">
+                              {clip.title}
+                            </p>
+                            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                              {clip.zone} · {clip.duration}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleLikeClip(clip.id)}
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] ${
+                                clip.liked
+                                  ? 'bg-rose-600 text-white border-rose-500'
+                                  : 'bg-white dark:bg-[#191f20] text-stone-700 dark:text-stone-200 border-stone-200 dark:border-[#2a3738]'
+                              }`}
+                            >
+                              <Heart className="w-3 h-3" />
+                              <span className="font-mono tabular-nums">{clip.likes}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleShareClip(clip)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] bg-white dark:bg-[#191f20] text-stone-700 dark:text-stone-200 border-stone-200 dark:border-[#2a3738]"
+                            >
+                              <Share2 className="w-3 h-3" />
+                              <span className="font-mono tabular-nums">{clip.shares}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSaveClip(clip)}
+                              className="px-2.5 py-1 bg-[#0f766e] text-white border border-[#0f766e] rounded-lg shrink-0"
+                            >
+                              Saved
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 4. LIKE TAB (Liked Clips & 5-Star Customer Compliments) */}
+            {riderShowcaseTab === 'liked' && (
+              <div className="space-y-4 text-xs">
+                <div className="space-y-2">
+                  <p className="font-semibold text-stone-900 dark:text-stone-100">
+                    5-Star Customer Compliments &amp; Tip Highlights
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                    {[
+                      {
+                        id: 'cmp-1',
+                        zone: 'Clifton Block 4',
+                        text: 'Super fast pharmacy pickup & polite OTP handover!',
+                        tip: '+PKR 100 tip',
+                      },
+                      {
+                        id: 'cmp-2',
+                        zone: 'DHA Phase 6',
+                        text: 'Kept frozen groceries chilled and arrived 6 mins early.',
+                        tip: '+PKR 150 tip',
+                      },
+                      {
+                        id: 'cmp-3',
+                        zone: 'PECHS Block 2',
+                        text: 'Found exact hardware adapter in Saddar & shared receipt photo.',
+                        tip: '5.0★ Rated',
+                      },
+                    ].map((cmp) => (
+                      <div
+                        key={cmp.id}
+                        className="p-3 rounded-xl border border-stone-200 dark:border-[#2a3738] bg-[#e6f7f4]/50 dark:bg-[#1f2829]/60 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-stone-900 dark:text-stone-100">
+                            {cmp.zone}
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 text-amber-500 font-mono font-bold">
+                            <Star className="w-3.5 h-3.5 fill-current" /> 5.0
+                          </span>
+                        </div>
+                        <p className="text-stone-600 dark:text-stone-300">&ldquo;{cmp.text}&rdquo;</p>
+                        <p className="font-mono font-semibold text-[#0f766e] dark:text-[#5eead4]">
+                          {cmp.tip}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-3 border-t border-stone-200 dark:border-[#2a3738]">
+                  <p className="font-semibold text-stone-900 dark:text-stone-100">
+                    Liked Route Clips ({riderClips.filter((c) => c.liked).length})
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {riderClips
+                      .filter((c) => c.liked)
+                      .map((clip) => (
+                        <div
+                          key={clip.id}
+                          className="p-3 rounded-xl border border-stone-200 dark:border-[#2a3738] bg-stone-50 dark:bg-[#1f2829]/60 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-stone-900 dark:text-stone-100 truncate">
+                              {clip.title}
+                            </p>
+                            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                              {clip.zone} · {clip.likes} likes
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => void handleShareClip(clip)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] bg-white dark:bg-[#191f20] text-stone-700 dark:text-stone-200 border-stone-200 dark:border-[#2a3738]"
+                            >
+                              <Share2 className="w-3 h-3" />
+                              <span className="font-mono tabular-nums">{clip.shares}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSaveClip(clip)}
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] ${
+                                clip.saved
+                                  ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                                  : 'bg-white dark:bg-[#191f20] text-stone-700 dark:text-stone-200 border-stone-200 dark:border-[#2a3738]'
+                              }`}
+                            >
+                              <Bookmark className="w-3 h-3" />
+                              <span>{clip.saved ? 'Saved' : 'Save'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleLikeClip(clip.id)}
+                              className="px-2.5 py-1 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 rounded-lg shrink-0"
+                            >
+                              Unlike
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* Rider Settings Modal (opened via Header Settings or Rider Settings button) */}
+      {riderSettingsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Rider settings"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+        >
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-4 sm:p-5 space-y-4 text-xs">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-200 dark:border-[#2a3738]">
+              <div>
+                <p className="text-[11px] font-semibold text-[#0f766e] dark:text-[#5eead4]">
+                  Rider Shift, Vehicle &amp; Payout Settings
+                </p>
+                <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">
+                  {riderName} · {activeVehiclePlate}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRiderSettingsOpen(false)}
+                aria-label="Close rider settings"
+                className="p-2 rounded-xl bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] text-stone-600 dark:text-stone-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#1f2829]/70 border border-stone-200 dark:border-[#2a3738] flex items-center justify-between gap-2">
+              <div>
+                <p className="font-semibold text-stone-900 dark:text-stone-100">
+                  Shift Availability &amp; Live GPS
+                </p>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                  {isOnline
+                    ? 'Online · Receiving Clifton & DHA Flex requests'
+                    : 'Offline · Paused from new requests'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onToggleOnline}
+                className={`px-3.5 py-2 font-semibold rounded-xl border ${
+                  isOnline
+                    ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                    : 'bg-white dark:bg-[#191f20] text-stone-700 dark:text-stone-200 border-stone-200 dark:border-[#2a3738]'
+                }`}
+              >
+                {isOnline ? 'Online' : 'Offline'}
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="font-semibold text-stone-900 dark:text-stone-100">Active Vehicle Mode</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRiderVehicleMode('bike')}
+                  className={`p-2.5 rounded-xl border flex items-center gap-2 font-semibold ${
+                    riderVehicleMode === 'bike'
+                      ? 'bg-[#e6f7f4] dark:bg-[#1f2829] border-[#0f766e] text-[#115e59] dark:text-[#5eead4]'
+                      : 'bg-stone-50 dark:bg-[#1f2829]/40 border-stone-200 dark:border-[#2a3738] text-stone-700 dark:text-stone-300'
+                  }`}
+                >
+                  <Bike className="w-4 h-4" />
+                  <span>Motorbike (CD 70)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRiderVehicleMode('car_van')}
+                  className={`p-2.5 rounded-xl border flex items-center gap-2 font-semibold ${
+                    riderVehicleMode === 'car_van'
+                      ? 'bg-[#e6f7f4] dark:bg-[#1f2829] border-[#0f766e] text-[#115e59] dark:text-[#5eead4]'
+                      : 'bg-stone-50 dark:bg-[#1f2829]/40 border-stone-200 dark:border-[#2a3738] text-stone-700 dark:text-stone-300'
+                  }`}
+                >
+                  <Car className="w-4 h-4" />
+                  <span>Car / Van (Every)</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-stone-50 dark:bg-[#1f2829]/70 border border-stone-200 dark:border-[#2a3738] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <p className="font-semibold text-stone-900 dark:text-stone-100">
+                  Instant Earnings Withdrawal
+                </p>
+                <span className="font-mono font-bold text-[#0f766e] dark:text-[#5eead4] tabular-nums">
+                  PKR {riderEarningsPkr.toLocaleString()}
+                </span>
+              </div>
+              <select
+                value={payoutMethod}
+                onChange={(e) => setPayoutMethod(e.target.value as PayoutMethod)}
+                aria-label="Rider settings payout channel"
+                className="w-full px-3 py-2 bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
+              >
+                <option value="jazzcash">JazzCash Mobile Wallet</option>
+                <option value="easypaisa">Easypaisa Mobile Wallet</option>
+                <option value="bank_transfer">Bank / Raast IBAN</option>
+              </select>
+              <input
+                type="text"
+                value={payoutDestination}
+                onChange={(e) => setPayoutDestination(e.target.value)}
+                placeholder="Account / Mobile / IBAN #"
+                className="w-full px-3 py-2 font-mono bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
+              />
+              <button
+                type="button"
+                disabled={riderEarningsPkr <= 0 || isWithdrawing}
+                onClick={handleWithdraw}
+                className="w-full py-2 inline-flex items-center justify-center gap-1.5 font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-40 rounded-xl"
+              >
+                {isWithdrawing && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
+                )}
+                <span>
+                  {isWithdrawing
+                    ? 'Processing...'
+                    : `Withdraw PKR ${riderEarningsPkr.toLocaleString()}`}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-200 dark:border-[#2a3738]">
+              <button
+                type="button"
+                onClick={() => {
+                  setRiderSettingsOpen(false);
+                  setActiveTab('history');
+                }}
+                className="px-3 py-2 font-semibold bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-800 dark:text-stone-200"
+              >
+                View Delivery History
+              </button>
+              <button
+                type="button"
+                onClick={() => setRiderSettingsOpen(false)}
+                className="px-4 py-2 font-semibold bg-[#0f766e] text-white rounded-xl"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Capsule Bottom Navigation */}
+      <div className="fixed bottom-3 left-0 right-0 z-40 px-3 pointer-events-none">
+        <nav
+          aria-label="Rider bottom navigation"
+          className="max-w-lg mx-auto pointer-events-auto bg-white/95 dark:bg-[#191f20]/95 backdrop-blur-md rounded-full shadow-[0_10px_30px_rgba(15,23,42,0.12)] border border-black/[0.06] dark:border-white/10 grid grid-cols-5 h-14 px-2"
+        >
           {(
             [
               { id: 'home', label: 'Home', icon: Home },
@@ -1125,20 +2233,16 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex flex-col items-center justify-center text-[10px] font-medium transition-colors ${
-                  active ? 'opacity-100 font-semibold bg-[#3f6212]/70' : 'opacity-80 hover:opacity-100'
+                className={`relative flex flex-col items-center justify-center text-[10px] rounded-full transition-colors ${
+                  active
+                    ? 'text-[#0E766E] dark:text-[#5eead4] font-bold'
+                    : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 font-medium'
                 }`}
               >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-white"
-                  />
-                )}
                 <span className="relative inline-flex items-center justify-center">
-                  <Icon className="w-5 h-5" />
+                  <Icon className={`w-5 h-5 ${active ? 'stroke-[2.2]' : 'stroke-[1.75]'}`} />
                   {'count' in tab && tab.count > 0 && (
-                    <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 flex items-center justify-center text-[9px] font-mono font-bold bg-white text-[#3f6212] rounded-full shadow-xs">
+                    <span className="absolute -top-1 -right-2.5 min-w-[16px] h-4 px-1 flex items-center justify-center text-[9px] font-mono font-bold bg-[#0E766E] text-white rounded-full shadow-xs">
                       {tab.count}
                     </span>
                   )}
@@ -1147,8 +2251,8 @@ export const RiderWorkspace: React.FC<RiderWorkspaceProps> = ({
               </button>
             );
           })}
-        </div>
-      </nav>
+        </nav>
+      </div>
     </div>
   );
 };

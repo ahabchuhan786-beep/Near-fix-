@@ -267,8 +267,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
       `${brandName} — TAX & ORDER INVOICE`,
       `Order ID: #${order.id}`,
       `Date: ${order.orderTimestamp || order.createdAt}`,
-      `Customer: Ahab Chuhan (${order.customerStreet}, ${order.customerAddress})`,
-      `Shop: ${order.shopName || 'Multi-Market / Custom Sourcing'}`,
+      `Recipient: ${order.customerName || 'Verified Buyer'} (${order.customerStreet}, ${order.customerAddress})`,
+      `Store: ${order.shopName || 'Custom Sourcing'}`,
       `Payment Method: ${order.paymentMethod.toUpperCase()}`,
       `----------------------------------------`,
       ...(order.type !== 'marketplace'
@@ -282,9 +282,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
               `${i.quantity}x ${i.name} @ PKR ${i.unitPricePkr} = PKR ${i.quantity * i.unitPricePkr}`
           )),
       `----------------------------------------`,
-      `Products Subtotal: PKR ${order.subtotalPkr.toLocaleString()}`,
-      `Delivery Fee: PKR ${order.deliveryFeePkr.toLocaleString()}`,
-      `Express / Service Fee: PKR ${(order.expressFeePkr + order.serviceFeePkr).toLocaleString()}`,
+      `Items Subtotal: PKR ${order.subtotalPkr.toLocaleString()}`,
+      `Delivery Fee: PKR ${(order.deliveryFeePkr + order.expressFeePkr).toLocaleString()}`,
+      ...(order.serviceFeePkr > 0 ? [`Handling Fee: PKR ${order.serviceFeePkr.toLocaleString()}`] : []),
       `Discount: -PKR ${order.discountPkr.toLocaleString()}`,
       `TOTAL PAID / PAYABLE: PKR ${order.totalPkr.toLocaleString()}`,
     ];
@@ -345,11 +345,11 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
       {/* =====================================================================
           1. ORDERS SCREEN – TOP HEADER (Title, Search, Notifications, History Filter)
       ===================================================================== */}
-      <section className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3 sm:p-3.5 space-y-2.5">
+      <section className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3 sm:p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-[#4d7c0f] dark:text-[#bef264]" />
+              <ClipboardList className="w-5 h-5 text-[#0f766e] dark:text-[#5eead4]" />
               <h1 className="text-xl font-semibold text-stone-900 dark:text-stone-100">My Orders</h1>
             </div>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
@@ -361,9 +361,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
             <button
               type="button"
               onClick={handleDownloadMonthlyHistory}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-stone-800 dark:text-stone-200 bg-[#faf8f3] dark:bg-[#12160f] hover:bg-stone-100 dark:hover:bg-[#22291d] border border-stone-200 dark:border-[#2d3826] rounded-xl"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-stone-800 dark:text-stone-200 bg-stone-50 dark:bg-[#1f2829] hover:bg-stone-100 dark:hover:bg-[#2a3738] border border-stone-200 dark:border-[#2a3738] rounded-xl"
             >
-              <Download className="w-3.5 h-3.5 text-[#4d7c0f] dark:text-[#bef264]" />
+              <Download className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4]" />
               <span className="hidden sm:inline">Monthly History</span>
             </button>
 
@@ -372,7 +372,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                 type="button"
                 onClick={() => setNotifOpen((v) => !v)}
                 aria-label="Order notifications"
-                className="relative w-9 h-9 rounded-xl border border-stone-200 dark:border-[#2d3826] bg-white dark:bg-[#12160f] hover:bg-[#faf8f3] dark:hover:bg-[#22291d] flex items-center justify-center text-stone-800 dark:text-stone-200"
+                className="relative w-9 h-9 rounded-xl border border-stone-200 dark:border-[#2a3738] bg-white dark:bg-[#1f2829] hover:bg-stone-50 dark:hover:bg-[#2a3738] flex items-center justify-center text-stone-800 dark:text-stone-200"
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotifCount > 0 && (
@@ -382,7 +382,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 top-11 z-30 w-80 bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl shadow-xl p-3.5 space-y-2.5">
+                <div className="absolute right-0 top-11 z-30 w-80 bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl shadow-xl p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">
                       Delivery &amp; Delay Alerts
@@ -390,12 +390,12 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     <button
                       type="button"
                       onClick={onMarkNotificationsRead}
-                      className="text-[11px] font-medium text-[#4d7c0f] dark:text-[#bef264] hover:underline"
+                      className="text-[11px] font-medium text-[#0f766e] dark:text-[#5eead4] hover:underline"
                     >
                       Mark all read
                     </button>
                   </div>
-                  <div className="divide-y divide-stone-100 dark:divide-[#2d3826] max-h-60 overflow-y-auto">
+                  <div className="divide-y divide-stone-100 dark:divide-[#2a3738] max-h-60 overflow-y-auto">
                     {notifications.map((n) => (
                       <button
                         key={n.id}
@@ -409,7 +409,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                             onSelectOrderId(match[1].toUpperCase());
                           }
                         }}
-                        className="w-full text-left py-2 px-1.5 rounded-lg hover:bg-[#faf8f3] dark:hover:bg-[#22291d] text-xs"
+                        className="w-full text-left py-2 px-1.5 rounded-lg hover:bg-stone-50 dark:hover:bg-[#1f2829] text-xs"
                       >
                         <p className="font-semibold text-stone-900 dark:text-stone-100">{n.title}</p>
                         <p className="text-stone-600 dark:text-stone-300 mt-0.5">{n.body}</p>
@@ -424,7 +424,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
         {/* Search Orders + Filter Toggle */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="flex-1 flex items-center gap-2 bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl px-3.5 py-2 focus-within:bg-white dark:focus-within:bg-[#1a1f16] focus-within:border-[#4d7c0f]">
+          <div className="flex-1 flex items-center gap-2 bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] rounded-xl px-3.5 py-2 focus-within:bg-white dark:focus-within:bg-[#191f20] focus-within:border-[#0f766e]">
             <Search className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" />
             <input
               type="text"
@@ -449,8 +449,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
             onClick={() => setFiltersOpen((v) => !v)}
             className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl border min-h-[38px] ${
               filtersOpen
-                ? 'bg-[#4d7c0f] text-white border-[#4d7c0f]'
-                : 'bg-white dark:bg-[#12160f] text-stone-800 dark:text-stone-200 border-stone-200 dark:border-[#2d3826] hover:border-stone-300'
+                ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                : 'bg-white dark:bg-[#1f2829] text-stone-800 dark:text-stone-200 border-stone-200 dark:border-[#2a3738] hover:border-stone-300'
             }`}
           >
             <Filter className="w-3.5 h-3.5" />
@@ -460,12 +460,12 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
         {/* 11. ADVANCED ORDER FILTERS */}
         {filtersOpen && (
-          <div className="pt-3 border-t border-stone-200 dark:border-[#2d3826] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div className="pt-3 border-t border-stone-200 dark:border-[#2a3738] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
             <select
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value as typeof dateFilter)}
               aria-label="Filter by date"
-              className="px-3 py-2 bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100"
+              className="px-3 py-2 bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
             >
               <option value="all">Date: All Time</option>
               <option value="today">Today</option>
@@ -476,9 +476,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
               value={shopFilter}
               onChange={(e) => setShopFilter(e.target.value)}
               aria-label="Filter by shop"
-              className="px-3 py-2 bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100"
+              className="px-3 py-2 bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
             >
-              <option value="all">Shop: All Merchants</option>
+              <option value="all">Store: All Stores</option>
               {shops.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -490,13 +490,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
               value={paymentFilter}
               onChange={(e) => setPaymentFilter(e.target.value)}
               aria-label="Filter by payment method"
-              className="px-3 py-2 bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl text-stone-900 dark:text-stone-100"
+              className="px-3 py-2 bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100"
             >
               <option value="all">Payment: All Methods</option>
               <option value="wallet">{brandName} Wallet</option>
               <option value="cod">Cash on Delivery</option>
               <option value="jazzcash">JazzCash</option>
               <option value="easypaisa">Easypaisa</option>
+              <option value="bank_transfer">Bank / Raast IBFT</option>
               <option value="card">Card</option>
             </select>
 
@@ -505,8 +506,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
               onClick={() => setOnlyScheduledOrRecurring((v) => !v)}
               className={`px-3 py-2 rounded-xl border font-medium text-left ${
                 onlyScheduledOrRecurring
-                  ? 'bg-[#4d7c0f] text-white border-[#4d7c0f]'
-                  : 'bg-[#faf8f3] dark:bg-[#12160f] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#2d3826]'
+                  ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                  : 'bg-stone-50 dark:bg-[#1f2829] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#2a3738]'
               }`}
             >
               Scheduled / Recurring Only
@@ -531,8 +532,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
               onClick={() => setTabFilter(t.id)}
               className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border whitespace-nowrap shrink-0 transition-colors ${
                 tabFilter === t.id
-                  ? 'bg-[#4d7c0f] text-white border-[#4d7c0f]'
-                  : 'bg-[#faf8f3] dark:bg-[#12160f] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#2d3826] hover:border-[#4d7c0f]'
+                  ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                  : 'bg-stone-50 dark:bg-[#1f2829] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e]'
               }`}
             >
               {t.label}
@@ -542,8 +543,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
       </section>
 
       {feedbackBanner && (
-        <div className="flex items-center gap-2 p-3 bg-[#f4f8ee] dark:bg-[#22291d] border border-[#bef264] dark:border-[#37462d] rounded-xl text-xs text-stone-900 dark:text-stone-100">
-          <CheckCircle2 className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264] shrink-0" />
+        <div className="flex items-center gap-2 p-3 bg-[#e6f7f4] dark:bg-[#1f2829]/50 border border-[#b5e9df] dark:border-[#2a3738] rounded-xl text-xs text-stone-900 dark:text-stone-100">
+          <CheckCircle2 className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4] shrink-0" />
           <span>{feedbackBanner}</span>
         </div>
       )}
@@ -554,7 +555,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
       {isLoading ? (
         <OrderHistorySkeleton count={4} />
       ) : tabFilter === 'refunds' ? (
-        <section className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3 sm:p-4 space-y-3">
+        <section className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3 sm:p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100">
@@ -567,7 +568,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
             <button
               type="button"
               onClick={() => showNotice('Refund support team notified — average response under 5 mins.')}
-              className="px-3.5 py-2 text-xs font-semibold text-[#3f6212] dark:text-[#bef264] bg-[#f4f8ee] dark:bg-[#22291d] border border-[#bef264] dark:border-[#37462d] rounded-xl"
+              className="px-3.5 py-2 text-xs font-semibold text-[#0f766e] dark:text-[#5eead4] bg-[#e6f7f4] dark:bg-[#1f2829]/50 border border-[#b5e9df] dark:border-[#2a3738] rounded-xl"
             >
               Contact Refund Support
             </button>
@@ -578,7 +579,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
               No refund records found.
             </p>
           ) : (
-            <div className="divide-y divide-stone-200 dark:divide-[#2d3826]">
+            <div className="divide-y divide-stone-200 dark:divide-[#2a3738]">
               {refunds.map((ref) => (
                 <div
                   key={ref.id}
@@ -592,7 +593,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       <span aria-hidden="true">·</span>
                       <span>Order #{ref.orderId}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-semibold text-[#4d7c0f] dark:text-[#bef264] capitalize">
+                      <span className="font-semibold text-[#0f766e] dark:text-[#5eead4] capitalize">
                         {ref.status}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -606,10 +607,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                   </div>
 
                   <div className="text-right shrink-0">
-                    <p className="text-base font-mono font-bold text-stone-900 dark:text-stone-100">
+                    <p className="text-base font-mono font-bold text-stone-900 dark:text-stone-100 tabular-nums">
                       PKR {ref.amountPkr.toLocaleString()}
                     </p>
-                    <span className="text-[11px] text-[#4d7c0f] dark:text-[#bef264] font-medium capitalize">
+                    <span className="text-[11px] text-[#0f766e] dark:text-[#5eead4] font-medium capitalize">
                       Status: {ref.status}
                     </span>
                   </div>
@@ -619,7 +620,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
           )}
         </section>
       ) : filteredOrders.length === 0 ? (
-        <div className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-8 text-center text-sm text-stone-500 dark:text-stone-400">
+        <div className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-8 text-center text-sm text-stone-500 dark:text-stone-400">
           No {tabFilter} orders match your search or filters.
         </div>
       ) : (
@@ -640,27 +641,22 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                   onClick={() => onSelectOrderId(order.id)}
                   className={`cursor-pointer p-3 rounded-2xl border transition-colors space-y-2 ${
                     isSelected
-                      ? 'bg-white dark:bg-[#1a1f16] border-[#4d7c0f] shadow-xs'
-                      : 'bg-white dark:bg-[#1a1f16] border-stone-200 dark:border-[#2d3826] hover:border-stone-300 dark:hover:border-[#3d4c33]'
+                      ? 'bg-white dark:bg-[#191f20] border-[#0f766e] shadow-xs'
+                      : 'bg-white dark:bg-[#191f20] border-stone-200 dark:border-[#2a3738] hover:border-stone-300 dark:hover:border-[#0f766e]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-[#faf8f3] dark:bg-[#22291d] border border-stone-200 dark:border-[#2d3826] flex items-center justify-center shrink-0">
-                        <Store className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264]" />
+                      <div className="w-9 h-9 rounded-xl bg-[#e6f7f4] dark:bg-[#1f2829]/50 border border-[#b5e9df] dark:border-[#2a3738] flex items-center justify-center shrink-0">
+                        <Store className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4]" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
                           <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
                             #{order.id}
                           </span>
-                          {order.checkoutGroupId && (
-                            <span className="text-[10px] font-medium text-[#4d7c0f] dark:text-[#bef264]">
-                              · Group {order.checkoutGroupId}
-                            </span>
-                          )}
                           {order.isRecurring && (
-                            <span className="text-[10px] font-medium text-[#4d7c0f] dark:text-[#bef264]">
+                            <span className="text-[10px] font-medium text-[#0f766e] dark:text-[#5eead4]">
                               · {order.recurringInterval || 'Recurring'}
                             </span>
                           )}
@@ -672,7 +668,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                               : order.type === 'anything_request'
                               ? `${brandName} (+) Custom`
                               : 'Store')}
-                          {order.pricingMode === 'flex' ? ' · Flex' : ''}
+                          {order.pricingMode === 'flex' ? ' · Custom Fare' : ''}
                         </p>
                       </div>
                     </div>
@@ -681,7 +677,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       className={`text-xs font-semibold shrink-0 ${
                         order.status === 'cancelled'
                           ? 'text-red-600 dark:text-red-400'
-                          : 'text-[#4d7c0f] dark:text-[#bef264]'
+                          : 'text-[#0f766e] dark:text-[#5eead4]'
                       }`}
                     >
                       {STATUS_DISPLAY[order.status]}
@@ -695,7 +691,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       return (
                         <div
                           key={`${item.productId}-${item.shopId}`}
-                          className="w-10 h-10 rounded-lg overflow-hidden bg-stone-100 dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] shrink-0"
+                          className="w-10 h-10 rounded-lg overflow-hidden bg-stone-100 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] shrink-0"
                         >
                           <ImageWithFallback
                             src={p?.image}
@@ -719,9 +715,9 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100 dark:border-[#2d3826] text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100 dark:border-[#2a3738] text-xs">
                     <div>
-                      <span className="font-mono font-bold text-stone-900 dark:text-stone-100">
+                      <span className="font-mono font-bold text-stone-900 dark:text-stone-100 tabular-nums">
                         PKR {order.totalPkr.toLocaleString()}
                       </span>
                       <span className="text-stone-500 dark:text-stone-400 ml-2">
@@ -742,7 +738,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                           <button
                             type="button"
                             onClick={() => onSelectOrderId(order.id)}
-                            className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[#4d7c0f] rounded-lg"
+                            className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] rounded-lg"
                           >
                             Track Order
                           </button>
@@ -752,7 +748,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                               onSelectOrderId(order.id);
                               setContactTarget('shop');
                             }}
-                            className="px-2.5 py-1 text-[11px] font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#22291d] rounded-lg"
+                            className="px-2.5 py-1 text-[11px] font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#1f2829] rounded-lg"
                           >
                             Shop
                           </button>
@@ -763,7 +759,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                                 onSelectOrderId(order.id);
                                 setContactTarget('rider');
                               }}
-                              className="px-2.5 py-1 text-[11px] font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#22291d] rounded-lg"
+                              className="px-2.5 py-1 text-[11px] font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#1f2829] rounded-lg"
                             >
                               Rider
                             </button>
@@ -780,7 +776,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
           {/* Right Column: Timeline + Live Map + Order Details + Actions */}
           {activeOrder && (
             <div className="lg:col-span-7 space-y-3">
-              <section className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl p-3 sm:p-4 space-y-3">
+              <section className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl p-3 sm:p-4 space-y-3">
                 {/* Order Summary Top */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -809,7 +805,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       <span className="text-[11px] text-stone-500 dark:text-stone-400 block">
                         Delivery OTP
                       </span>
-                      <span className="text-lg font-mono font-bold text-[#4d7c0f] dark:text-[#bef264]">
+                      <span className="text-lg font-mono font-bold text-[#0f766e] dark:text-[#5eead4] tabular-nums">
                         {activeOrder.deliveryOtp}
                       </span>
                     </div>
@@ -821,16 +817,16 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                         )
                       }
                       aria-label="Trip safety and emergency share"
-                      className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] hover:border-[#4d7c0f] text-xs font-medium text-stone-700 dark:text-stone-200"
+                      className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e] text-xs font-medium text-stone-700 dark:text-stone-200"
                     >
-                      <ShieldCheck className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264]" />
+                      <ShieldCheck className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4]" />
                       <span className="hidden sm:inline">Safety</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleShareTracking(activeOrder)}
                       aria-label="Share tracking link"
-                      className="p-2 rounded-xl bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] hover:border-[#4d7c0f] text-stone-700 dark:text-stone-200"
+                      className="p-2 rounded-xl bg-stone-50 dark:bg-[#1f2829] border border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e] text-stone-700 dark:text-stone-200"
                     >
                       <Share2 className="w-4 h-4" />
                     </button>
@@ -839,10 +835,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
                 {/* Trip Safety & Share Sheet */}
                 {safetyModalOrderId === activeOrder.id && (
-                  <div className="p-3.5 rounded-xl bg-[#f4f8ee] dark:bg-[#22291d] border border-[#bef264] dark:border-[#37462d] space-y-2.5 text-xs">
+                  <div className="p-3.5 rounded-xl bg-[#e6f7f4] dark:bg-[#1f2829]/40 border border-[#b5e9df] dark:border-[#2a3738] space-y-2.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <ShieldCheck className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264]" />
+                        <ShieldCheck className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4]" />
                         <span className="font-semibold text-stone-900 dark:text-stone-100">
                           Trip Safety &amp; Trusted Contact Share
                         </span>
@@ -866,14 +862,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleShareTracking(activeOrder)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] rounded-lg"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] rounded-lg"
                       >
                         <Share2 className="w-3.5 h-3.5" />
                         <span>Share Live Trip</span>
                       </button>
                       <a
                         href="tel:021111632734"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-rose-700 dark:text-rose-200 bg-white dark:bg-[#1a1f16] border border-rose-200 dark:border-rose-900/50 rounded-lg"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-rose-700 dark:text-rose-200 bg-white dark:bg-[#191f20] border border-rose-200 dark:border-rose-900/50 rounded-lg"
                       >
                         <Phone className="w-3.5 h-3.5" />
                         <span>Safety Helpline</span>
@@ -904,7 +900,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     />
 
                     {/* Tracking Timeline */}
-                    <div className="bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl p-3.5 space-y-2">
+                    <div className="bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl p-3.5 space-y-2">
                       <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
                         {activeOrder.type === 'anything_request'
                           ? 'Custom Order Tracking Timeline'
@@ -927,15 +923,15 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                               key={step}
                               className={`flex items-center gap-1.5 ${
                                 done
-                                  ? 'text-[#3f6212] dark:text-[#bef264] font-semibold'
+                                  ? 'text-[#0f766e] dark:text-[#5eead4] font-semibold'
                                   : 'text-stone-400 dark:text-stone-500'
                               }`}
                             >
                               <span
                                 className={`w-4 h-4 rounded-full text-[10px] font-mono flex items-center justify-center shrink-0 ${
                                   done
-                                    ? 'bg-[#4d7c0f] text-white'
-                                    : 'bg-stone-200 dark:bg-[#22291d] text-stone-500 dark:text-stone-400'
+                                    ? 'bg-[#0f766e] text-white'
+                                    : 'bg-stone-200 dark:bg-[#1f2829] text-stone-500 dark:text-stone-400'
                                 }`}
                               >
                                 {done ? '✓' : idx + 1}
@@ -949,10 +945,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
                     {/* Rider Profile & Contact */}
                     {activeOrder.riderName && (
-                      <div className="p-3.5 rounded-xl border border-stone-200 dark:border-[#2d3826] flex flex-wrap items-center justify-between gap-3">
+                      <div className="p-3.5 rounded-xl border border-stone-200 dark:border-[#2a3738] flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-[#f4f8ee] dark:bg-[#22291d] border border-[#bef264] dark:border-[#37462d] flex items-center justify-center">
-                            <Truck className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264]" />
+                          <div className="w-9 h-9 rounded-full bg-[#e6f7f4] dark:bg-[#1f2829]/50 border border-[#b5e9df] dark:border-[#2a3738] flex items-center justify-center">
+                            <Truck className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4]" />
                           </div>
                           <div>
                             <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
@@ -968,7 +964,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                         <div className="flex flex-wrap items-center gap-2">
                           <a
                             href={`tel:${(activeOrder.riderPhone || '+923219841203').replace(/\s+/g, '')}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] rounded-lg"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] rounded-lg"
                           >
                             <Phone className="w-3.5 h-3.5" />
                             <span>Call Rider</span>
@@ -976,7 +972,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                           <button
                             type="button"
                             onClick={() => setContactTarget('rider')}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-stone-800 dark:text-stone-200 bg-stone-100 dark:bg-[#22291d] hover:bg-stone-200 dark:hover:bg-[#2c3525] rounded-lg"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-stone-800 dark:text-stone-200 bg-stone-100 dark:bg-[#1f2829] hover:bg-stone-200 dark:hover:bg-[#2a3738] rounded-lg"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             <span>Chat Rider</span>
@@ -984,7 +980,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                           <button
                             type="button"
                             onClick={() => setContactTarget('shop')}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-stone-800 dark:text-stone-200 bg-stone-100 dark:bg-[#22291d] hover:bg-stone-200 dark:hover:bg-[#2c3525] rounded-lg"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-stone-800 dark:text-stone-200 bg-stone-100 dark:bg-[#1f2829] hover:bg-stone-200 dark:hover:bg-[#2a3738] rounded-lg"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             <span>Shop</span>
@@ -1017,14 +1013,14 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
                 {/* Contact Inline Drawer (Persisted + Real-Time Firestore Chat) */}
                 {contactTarget && (
-                  <div className="p-3.5 bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl space-y-2.5">
+                  <div className="p-3.5 bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-stone-900 dark:text-stone-100 capitalize">
                           Message {contactTarget === 'support' ? `${brandName} Support` : contactTarget}
                         </span>
                         {canUseSyncedRiderChat && (
-                          <span className="text-[10px] font-semibold text-[#4d7c0f] dark:text-[#bef264]">
+                          <span className="text-[10px] font-semibold text-[#0f766e] dark:text-[#5eead4]">
                             Live Cloud Sync
                           </span>
                         )}
@@ -1055,8 +1051,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                               key={msg.id}
                               className={`p-2 rounded-lg ${
                                 isMine
-                                  ? 'bg-[#4d7c0f] text-white ml-8'
-                                  : 'bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] text-stone-800 dark:text-stone-200 mr-8'
+                                  ? 'bg-[#0f766e] text-white ml-8'
+                                  : 'bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] text-stone-800 dark:text-stone-200 mr-8'
                               }`}
                             >
                               {!isMine && msg.senderName && (
@@ -1087,7 +1083,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                           }
                         }}
                         placeholder={`Write quick message to ${contactTarget}...`}
-                        className="flex-1 px-3 py-2 text-xs bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-lg text-stone-900 dark:text-stone-100"
+                        className="flex-1 px-3 py-2 text-xs bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-lg text-stone-900 dark:text-stone-100"
                       />
                       <button
                         type="button"
@@ -1100,7 +1096,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                           );
                           setContactMsg('');
                         }}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] rounded-lg"
+                        className="px-4 py-2 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] rounded-lg"
                       >
                         Send
                       </button>
@@ -1109,13 +1105,13 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                 )}
 
                 {/* 5. ORDER DETAILS & PRICE BREAKDOWN */}
-                <div className="border-t border-stone-200 dark:border-[#2d3826] pt-3.5 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#faf8f3] dark:bg-[#12160f] p-3 rounded-xl border border-stone-200 dark:border-[#2d3826]">
+                <div className="border-t border-stone-200 dark:border-[#2a3738] pt-3.5 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-stone-50 dark:bg-[#111718] p-3 rounded-xl border border-stone-200 dark:border-[#2a3738]">
                     <div>
-                      <p className="text-stone-500 dark:text-stone-400">Customer &amp; Delivery Address</p>
+                      <p className="text-stone-500 dark:text-stone-400">Recipient &amp; Delivery Address</p>
                       <p className="font-semibold text-stone-900 dark:text-stone-100 mt-0.5 flex items-center gap-1">
-                        <User className="w-3.5 h-3.5 text-[#4d7c0f] dark:text-[#bef264]" />
-                        <span>Ahab Chuhan</span>
+                        <User className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4]" />
+                        <span>{activeOrder.customerName || 'Delivery Recipient'}</span>
                       </p>
                       <p className="text-stone-600 dark:text-stone-300 mt-0.5">
                         {activeOrder.customerStreet}, {activeOrder.customerAddress}
@@ -1135,7 +1131,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                           const s = shops.find((sh) => sh.id === activeOrder.shopId);
                           if (s) onOpenShopDetail(s);
                         }}
-                        className="font-semibold text-[#4d7c0f] dark:text-[#bef264] hover:underline mt-0.5 block"
+                        className="font-semibold text-[#0f766e] dark:text-[#5eead4] hover:underline mt-0.5 block"
                       >
                         {activeOrder.shopName || 'Custom Sourcing'}
                       </button>
@@ -1153,12 +1149,12 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       Purchased Products
                     </p>
                     {activeOrder.type !== 'marketplace' ? (
-                      <div className="p-3 rounded-xl border border-stone-200 dark:border-[#2d3826] text-xs flex justify-between">
+                      <div className="p-3 rounded-xl border border-stone-200 dark:border-[#2a3738] text-xs flex justify-between">
                         <span className="font-medium text-stone-900 dark:text-stone-100">
                           {activeOrder.anythingQuantity || 1}x{' '}
                           {activeOrder.productName || activeOrder.anythingPrompt}
                         </span>
-                        <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
+                        <span className="font-mono font-semibold text-stone-900 dark:text-stone-100 tabular-nums">
                           PKR {activeOrder.subtotalPkr.toLocaleString()}
                         </span>
                       </div>
@@ -1168,10 +1164,10 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                         return (
                           <div
                             key={`${item.productId}-${item.shopId}`}
-                            className="p-2.5 rounded-xl border border-stone-200 dark:border-[#2d3826] flex items-center justify-between gap-3 text-xs"
+                            className="p-2.5 rounded-xl border border-stone-200 dark:border-[#2a3738] flex items-center justify-between gap-3 text-xs"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-10 h-10 rounded-lg overflow-hidden bg-stone-100 dark:bg-[#12160f] shrink-0">
+                              <div className="w-10 h-10 rounded-lg overflow-hidden bg-stone-100 dark:bg-[#1f2829] shrink-0">
                                 <ImageWithFallback
                                   src={prod?.image}
                                   alt={item.name}
@@ -1190,7 +1186,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
+                              <span className="font-mono font-semibold text-stone-900 dark:text-stone-100 tabular-nums">
                                 PKR {(item.unitPricePkr * item.quantity).toLocaleString()}
                               </span>
                               {(activeOrder.status === 'placed' ||
@@ -1212,33 +1208,36 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                   </div>
 
                   {/* Price Breakdown Table */}
-                  <div className="border-t border-stone-200 dark:border-[#2d3826] pt-2.5 space-y-1 text-xs text-stone-600 dark:text-stone-400">
+                  <div className="border-t border-stone-200 dark:border-[#2a3738] pt-2.5 space-y-1 text-xs text-stone-600 dark:text-stone-400">
                     <div className="flex justify-between">
-                      <span>Products Subtotal</span>
+                      <span>Items Subtotal</span>
                       <span className="font-mono tabular-nums">
                         PKR {activeOrder.subtotalPkr.toLocaleString()}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Delivery &amp; Service Fees</span>
+                      <span>Delivery Fee</span>
                       <span className="font-mono tabular-nums">
-                        PKR{' '}
-                        {(
-                          activeOrder.deliveryFeePkr +
-                          activeOrder.expressFeePkr +
-                          activeOrder.serviceFeePkr
-                        ).toLocaleString()}
+                        PKR {(activeOrder.deliveryFeePkr + activeOrder.expressFeePkr).toLocaleString()}
                       </span>
                     </div>
+                    {activeOrder.serviceFeePkr > 0 && (
+                      <div className="flex justify-between">
+                        <span>Protection &amp; Handling</span>
+                        <span className="font-mono tabular-nums">
+                          PKR {activeOrder.serviceFeePkr.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
                     {activeOrder.discountPkr > 0 && (
-                      <div className="flex justify-between text-[#4d7c0f] dark:text-[#bef264]">
+                      <div className="flex justify-between text-[#0f766e] dark:text-[#5eead4]">
                         <span>Discount</span>
                         <span className="font-mono tabular-nums">
                           -PKR {activeOrder.discountPkr.toLocaleString()}
                         </span>
                       </div>
                     )}
-                    <div className="flex justify-between pt-2 border-t border-stone-100 dark:border-[#2d3826] text-sm font-semibold text-stone-900 dark:text-stone-100">
+                    <div className="flex justify-between pt-2 border-t border-stone-100 dark:border-[#2a3738] text-sm font-semibold text-stone-900 dark:text-stone-100">
                       <span>Total</span>
                       <span className="font-mono tabular-nums">
                         PKR {activeOrder.totalPkr.toLocaleString()}
@@ -1248,7 +1247,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                 </div>
 
                 {/* 6 & 11. ORDER ACTIONS + RECURRING MANAGEMENT */}
-                <div className="border-t border-stone-200 dark:border-[#2d3826] pt-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="border-t border-stone-200 dark:border-[#2a3738] pt-3.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     {(activeOrder.status === 'placed' ||
                       activeOrder.status === 'awaiting_quote' ||
@@ -1266,7 +1265,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => onReorder(activeOrder)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] rounded-xl"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] rounded-xl"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>{activeOrder.status === 'delivered' ? 'Buy Again' : 'Reorder'}</span>
@@ -1276,7 +1275,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDownloadInvoice(activeOrder)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-stone-800 dark:text-stone-200 bg-stone-100 dark:bg-[#22291d] hover:bg-stone-200 dark:hover:bg-[#2c3525] rounded-xl"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-stone-800 dark:text-stone-200 bg-stone-100 dark:bg-[#1f2829] hover:bg-stone-200 dark:hover:bg-[#2a3738] rounded-xl"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download Invoice</span>
@@ -1287,8 +1286,8 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       onClick={() => onToggleRecurringOrder(activeOrder.id, 'Weekly')}
                       className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-xl border ${
                         activeOrder.isRecurring
-                          ? 'bg-[#f4f8ee] dark:bg-[#22291d] border-[#4d7c0f] text-[#3f6212] dark:text-[#bef264]'
-                          : 'bg-white dark:bg-[#12160f] border-stone-200 dark:border-[#2d3826] text-stone-700 dark:text-stone-300'
+                          ? 'bg-[#e6f7f4] dark:bg-[#1f2829]/50 border-[#0f766e] text-[#0f766e] dark:text-[#5eead4]'
+                          : 'bg-white dark:bg-[#1f2829] border-stone-200 dark:border-[#2a3738] text-stone-700 dark:text-stone-300'
                       }`}
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
@@ -1300,7 +1299,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     <button
                       type="button"
                       onClick={() => setIssuePanelOpen((v) => !v)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#22291d] hover:bg-stone-200 dark:hover:bg-[#2c3525] rounded-xl"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-[#1f2829] hover:bg-stone-200 dark:hover:bg-[#2a3738] rounded-xl"
                     >
                       <AlertCircle className="w-3.5 h-3.5" />
                       <span>Report / Return / Refund</span>
@@ -1317,7 +1316,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                     <select
                       value={cancelReason}
                       onChange={(e) => setCancelReason(e.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-[#1a1f16] border border-red-200 dark:border-red-900/50 rounded-lg text-stone-900 dark:text-stone-100"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#191f20] border border-red-200 dark:border-red-900/50 rounded-lg text-stone-900 dark:text-stone-100"
                     >
                       <option value="Ordered by mistake / wrong item">
                         Ordered by mistake / wrong item
@@ -1354,7 +1353,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                         type="button"
                         disabled={isSubmittingCancel}
                         onClick={() => setCancelModalOrderId(null)}
-                        className="px-3 py-2 font-medium text-stone-700 dark:text-stone-200 bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] disabled:opacity-60 rounded-lg"
+                        className="px-3 py-2 font-medium text-stone-700 dark:text-stone-200 bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] disabled:opacity-60 rounded-lg"
                       >
                         Keep Order
                       </button>
@@ -1364,7 +1363,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
                 {/* Report Problem / Request Return / Request Refund */}
                 {issuePanelOpen && (
-                  <div className="p-3.5 bg-[#faf8f3] dark:bg-[#12160f] border border-stone-200 dark:border-[#2d3826] rounded-xl space-y-2.5">
+                  <div className="p-3.5 bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl space-y-2.5">
                     <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
                       Complaint, Return or Refund Request
                     </p>
@@ -1372,7 +1371,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                       <select
                         value={issueType}
                         onChange={(e) => setIssueType(e.target.value as SupportTicket['issueType'])}
-                        className="px-3 py-2 text-xs bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-lg text-stone-900 dark:text-stone-100"
+                        className="px-3 py-2 text-xs bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-lg text-stone-900 dark:text-stone-100"
                       >
                         <option value="Missing Item">Missing Item Complaint</option>
                         <option value="Wrong Item">Wrong Item Complaint</option>
@@ -1386,7 +1385,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                         value={issueMessage}
                         onChange={(e) => setIssueMessage(e.target.value)}
                         placeholder="Describe item or refund details..."
-                        className="px-3 py-2 text-xs bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-lg text-stone-900 dark:text-stone-100"
+                        className="px-3 py-2 text-xs bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-lg text-stone-900 dark:text-stone-100"
                       />
                     </div>
                     <button
@@ -1425,7 +1424,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                           showNotice(`Ticket & refund request filed for #${orderSnapshot.id}.`);
                         }, 280);
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] disabled:opacity-60 rounded-lg"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-60 rounded-lg"
                     >
                       {isSubmittingTicket && (
                         <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
@@ -1437,7 +1436,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
 
                 {/* 7. COMPLETED ORDERS: RATE SHOP, RATE RIDER & WRITE REVIEW */}
                 {activeOrder.status === 'delivered' && (
-                  <div className="border-t border-stone-200 dark:border-[#2d3826] pt-3.5">
+                  <div className="border-t border-stone-200 dark:border-[#2a3738] pt-3.5">
                     {activeOrder.rating ? (
                       <div className="flex items-start justify-between gap-4 text-xs">
                         <div>
@@ -1525,7 +1524,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                               }))
                             }
                             placeholder="Write review for shop & rider..."
-                            className="flex-1 px-3 py-2 text-xs border border-stone-200 dark:border-[#2d3826] rounded-xl bg-[#faf8f3] dark:bg-[#12160f] text-stone-900 dark:text-stone-100"
+                            className="flex-1 px-3 py-2 text-xs border border-stone-200 dark:border-[#2a3738] rounded-xl bg-stone-50 dark:bg-[#1f2829] text-stone-900 dark:text-stone-100"
                           />
                           <button
                             type="button"
@@ -1543,7 +1542,7 @@ export const OrdersScreen: React.FC<OrdersScreenProps> = ({
                                 showNotice(`Review saved for #${orderId}.`);
                               }, 280);
                             }}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] disabled:opacity-60 rounded-xl whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-60 rounded-xl whitespace-nowrap"
                           >
                             {isSubmittingReview && (
                               <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />

@@ -26,37 +26,282 @@ interface UseRiderGpsTrackerParams {
 
 const PUBLISH_INTERVAL_MS = 4000;
 
-export function requestCurrentGpsPosition(): Promise<{
+function getGeoPosition(options: PositionOptions): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
+  });
+}
+
+export async function requestCurrentGpsPosition(): Promise<{
   lat: number;
   lng: number;
   accuracy: number | null;
 }> {
-  return new Promise((resolve, reject) => {
-    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-      reject(new Error('Device geolocation is not supported by this browser.'));
-      return;
+  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+    throw new Error('Device geolocation is not supported by this browser.');
+  }
+
+  try {
+    const pos = await getGeoPosition({
+      enableHighAccuracy: true,
+      timeout: 7000,
+      maximumAge: 10000,
+    });
+    return {
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+      accuracy: typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : null,
+    };
+  } catch (err) {
+    const geoErr = err as GeolocationPositionError | undefined;
+    if (geoErr?.code === 1) {
+      throw new Error('Location permission denied. Enable GPS access in browser settings.');
     }
-    navigator.geolocation.getCurrentPosition(
+    // Fallback to Wi-Fi / cell / network geolocation when high-accuracy GPS times out indoors
+    try {
+      const fallbackPos = await getGeoPosition({
+        enableHighAccuracy: false,
+        timeout: 10000,
+        maximumAge: 30000,
+      });
+      return {
+        lat: fallbackPos.coords.latitude,
+        lng: fallbackPos.coords.longitude,
+        accuracy:
+          typeof fallbackPos.coords.accuracy === 'number' ? fallbackPos.coords.accuracy : null,
+      };
+    } catch (fallbackErr) {
+      const fErr = fallbackErr as GeolocationPositionError | undefined;
+      if (fErr?.code === 1) {
+        throw new Error('Location permission denied. Enable GPS access in browser settings.');
+      }
+      if (fErr?.code === 3) {
+        throw new Error('GPS signal timed out. Try moving near a window or open sky.');
+      }
+      throw new Error('Unable to read GPS location right now.');
+    }
+  }
+}
+
+export interface DetectedRealTimeLocation {
+  areaLabel: string;
+  fullAddress: string;
+  lat: number;
+  lng: number;
+  accuracy: number | null;
+  updatedAt: string;
+}
+
+export async function reverseGeocodeCoords(
+  lat: number,
+  lng: number
+): Promise<{ areaLabel: string; fullAddress: string }> {
+  const fallbackArea = `Live GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
+        lat
+      )}&lon=${encodeURIComponent(lng)}&zoom=16&addressdetails=1`,
+      {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      }
+    );
+    window.clearTimeout(timer);
+    if (res.ok) {
+      const data = (await res.json()) as {
+        display_name?: string;
+        address?: {
+          suburb?: string;
+          neighbourhood?: string;
+          quarter?: string;
+          road?: string;
+          city?: string;
+          town?: string;
+          village?: string;
+          state?: string;
+          country?: string;
+        };
+      };
+      const addr = data.address || {};
+      const locality =
+        addr.neighbourhood || addr.suburb || addr.quarter || addr.road || addr.town || addr.village;
+      const city = addr.city || addr.town || addr.state;
+      const areaLabel = [locality, city].filter(Boolean).join(', ') || fallbackArea;
+      const fullAddress = data.display_name || areaLabel;
+      return { areaLabel, fullAddress };
+    }
+  } catch {
+    // Try secondary free reverse-geocoding endpoint below
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(
+        lat
+      )}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`,
+      { signal: controller.signal }
+    );
+    window.clearTimeout(timer);
+    if (res.ok) {
+      const data = (await res.json()) as {
+        locality?: string;
+        city?: string;
+        principalSubdivision?: string;
+        countryName?: string;
+      };
+      const parts = [data.locality, data.city || data.principalSubdivision].filter(Boolean);
+      const areaLabel = parts.join(', ') || fallbackArea;
+      const fullAddress = [data.locality, data.city, data.principalSubdivision, data.countryName]
+        .filter(Boolean)
+        .join(', ');
+      return { areaLabel, fullAddress: fullAddress || areaLabel };
+    }
+  } catch {
+    // Fall back to coordinate readout
+  }
+
+  return { areaLabel: fallbackArea, fullAddress: fallbackArea };
+}
+
+export async function detectRealTimeLocation(): Promise<DetectedRealTimeLocation> {
+  const pos = await requestCurrentGpsPosition();
+  const geo = await reverseGeocodeCoords(pos.lat, pos.lng);
+  return {
+    areaLabel: geo.areaLabel,
+    fullAddress: geo.fullAddress,
+    lat: pos.lat,
+    lng: pos.lng,
+    accuracy: pos.accuracy,
+    updatedAt: new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }),
+  };
+}
+
+function approxDistanceMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const dLat = (lat2 - lat1) * 111320;
+  const dLng = (lng2 - lng1) * 111320 * Math.cos((lat1 * Math.PI) / 180);
+  return Math.sqrt(dLat * dLat + dLng * dLng);
+}
+
+export function watchCustomerRealTimeLocation(
+  onUpdate: (loc: DetectedRealTimeLocation) => void,
+  onError?: (message: string) => void,
+  seed?: { areaLabel?: string; fullAddress?: string; lat?: number | null; lng?: number | null }
+): () => void {
+  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+    onError?.('Device geolocation is not supported by this browser.');
+    return () => {};
+  }
+
+  let lastGeocodeAt = seed?.areaLabel ? Date.now() : 0;
+  let lastCoords: { lat: number; lng: number } | null =
+    typeof seed?.lat === 'number' && typeof seed?.lng === 'number'
+      ? { lat: seed.lat, lng: seed.lng }
+      : null;
+  let lastArea = seed?.areaLabel || 'Live GPS Location';
+  let lastAddress = seed?.fullAddress || 'Acquiring street details...';
+  let cancelled = false;
+  let currentWatchId: number | null = null;
+  let usingFallbackAccuracy = false;
+
+  const handlePosition = async (pos: GeolocationPosition) => {
+    if (cancelled) return;
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    const accuracy = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : null;
+    const now = Date.now();
+    const movedMeters = lastCoords
+      ? approxDistanceMeters(lastCoords.lat, lastCoords.lng, lat, lng)
+      : Infinity;
+
+    if (now - lastGeocodeAt >= 15000 || movedMeters >= 45 || !lastCoords) {
+      lastGeocodeAt = now;
+      lastCoords = { lat, lng };
+      const geo = await reverseGeocodeCoords(lat, lng);
+      if (cancelled) return;
+      lastArea = geo.areaLabel;
+      lastAddress = geo.fullAddress;
+    }
+
+    onUpdate({
+      areaLabel: lastArea,
+      fullAddress: lastAddress,
+      lat,
+      lng,
+      accuracy,
+      updatedAt: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }),
+    });
+  };
+
+  const startWatch = (highAccuracy: boolean) => {
+    if (cancelled) return;
+    if (currentWatchId !== null) {
+      navigator.geolocation.clearWatch(currentWatchId);
+    }
+    currentWatchId = navigator.geolocation.watchPosition(
       (pos) => {
-        resolve({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          accuracy: typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : null,
-        });
+        void handlePosition(pos);
       },
       (err) => {
+        if (cancelled) return;
         if (err.code === 1) {
-          reject(new Error('Location permission denied. Enable GPS access in browser settings.'));
-        } else if (err.code === 3) {
-          reject(new Error('GPS signal timed out. Try moving near a window or open sky.'));
+          onError?.('Location permission denied. Enable GPS access in browser settings.');
+          return;
+        }
+        // Switch automatically to low-accuracy network tracking if high-accuracy GPS times out indoors
+        if (highAccuracy && !usingFallbackAccuracy && (err.code === 2 || err.code === 3)) {
+          usingFallbackAccuracy = true;
+          startWatch(false);
+          return;
+        }
+        if (err.code === 3) {
+          onError?.('Live GPS signal timed out. Trying to reconnect...');
         } else {
-          reject(new Error('Unable to read GPS location right now.'));
+          onError?.('Unable to read live GPS updates right now.');
         }
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+      highAccuracy
+        ? { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+        : { enableHighAccuracy: false, maximumAge: 15000, timeout: 15000 }
     );
-  });
+  };
+
+  startWatch(true);
+
+  return () => {
+    cancelled = true;
+    if (currentWatchId !== null) {
+      navigator.geolocation.clearWatch(currentWatchId);
+    }
+  };
 }
+
+export async function requestBrowserNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return 'unsupported';
+  }
+  try {
+    if (Notification.permission === 'granted' || Notification.permission === 'denied') {
+      return Notification.permission;
+    }
+    return await Notification.requestPermission();
+  } catch {
+    return 'unsupported';
+  }
+}
+
 
 export function useRiderGpsTracker({
   enabled,

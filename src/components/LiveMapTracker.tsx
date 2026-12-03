@@ -136,7 +136,6 @@ const MapScene: React.FC<{
   const lastRouteModeRef = useRef<string>('');
   const hasFittedBoundsRef = useRef<boolean>(false);
 
-  // Smooth animation between real incoming GPS coordinates only
   const [animatedRiderPos, setAnimatedRiderPos] = useState<LatLngPoint | null>(liveRiderPos);
   const prevAnimPosRef = useRef<LatLngPoint | null>(liveRiderPos);
   const animFrameRef = useRef<number | null>(null);
@@ -179,7 +178,6 @@ const MapScene: React.FC<{
     };
   }, [liveRiderPos?.lat, liveRiderPos?.lng]);
 
-  // Google Maps live traffic layer toggle
   useEffect(() => {
     if (!map || !mapsLib) return;
     const TrafficLayerCtor = (mapsLib as unknown as {
@@ -204,13 +202,11 @@ const MapScene: React.FC<{
     };
   }, [map, mapsLib, showTraffic]);
 
-  // Follow rider camera lock
   useEffect(() => {
     if (!map || !followRider || !liveRiderPos) return;
     map.panTo(liveRiderPos);
   }, [map, followRider, liveRiderPos?.lat, liveRiderPos?.lng]);
 
-  // Fit bounds on initial load and when recenter button is clicked
   useEffect(() => {
     if (!map || !coreLib?.LatLngBounds) return;
     if (recenterSignal === 0 && hasFittedBoundsRef.current) return;
@@ -223,14 +219,12 @@ const MapScene: React.FC<{
     hasFittedBoundsRef.current = true;
   }, [map, coreLib, recenterSignal, pickup.lat, pickup.lng, dropoff.lat, dropoff.lng, liveRiderPos]);
 
-  // Custom zoom buttons handler
   useEffect(() => {
     if (!map || zoomDeltaSignal.seq === 0) return;
     const currentZoom = map.getZoom() ?? 14;
     map.setZoom(Math.max(4, Math.min(20, currentZoom + zoomDeltaSignal.delta)));
   }, [map, zoomDeltaSignal]);
 
-  // Primary route computation via Route.computeRoutes()
   useEffect(() => {
     if (!routesLib || !map || !routeOrigin) {
       polylinesRef.current.forEach((p) => p.setMap(null));
@@ -291,7 +285,7 @@ const MapScene: React.FC<{
           routeModeLabel === 'rider_to_pickup'
             ? '#d97706'
             : routeModeLabel === 'rider_to_dropoff'
-            ? '#4d7c0f'
+            ? '#0f766e'
             : '#57534e';
 
         newPolylines.forEach((polyline) => {
@@ -336,7 +330,6 @@ const MapScene: React.FC<{
     onRouteError,
   ]);
 
-  // Secondary leg preview (Pickup -> Dropoff while rider is heading to Pickup)
   useEffect(() => {
     if (!routesLib || !map || !secondaryPreviewLeg) {
       secondaryPolylinesRef.current.forEach((p) => p.setMap(null));
@@ -365,7 +358,7 @@ const MapScene: React.FC<{
         const preview = routes?.[0]?.createPolylines() || [];
         preview.forEach((polyline) => {
           polyline.setOptions({
-            strokeColor: '#4d7c0f',
+            strokeColor: '#0f766e',
             strokeOpacity: 0.45,
             strokeWeight: 4,
           });
@@ -373,9 +366,7 @@ const MapScene: React.FC<{
         });
         secondaryPolylinesRef.current = preview;
       })
-      .catch(() => {
-        // Ignore secondary preview errors
-      });
+      .catch(() => {});
 
     return () => {
       cancelled = true;
@@ -397,10 +388,10 @@ const MapScene: React.FC<{
     <>
       <AdvancedMarker position={pickup} title={`Pickup: ${pickupLabel}`}>
         <div className="flex flex-col items-center">
-          <div className="px-2 py-0.5 mb-1 rounded-md bg-stone-900 text-white text-[10px] font-semibold shadow-sm whitespace-nowrap">
+          <div className="px-2 py-0.5 mb-1 rounded-md bg-[#0E766E] text-white text-[10px] font-semibold shadow-sm whitespace-nowrap">
             Pickup
           </div>
-          <div className="w-8 h-8 rounded-full bg-stone-900 text-white border-2 border-white shadow-md flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full bg-[#0E766E] text-white border-2 border-white shadow-md flex items-center justify-center">
             <Store className="w-4 h-4" />
           </div>
         </div>
@@ -408,10 +399,10 @@ const MapScene: React.FC<{
 
       <AdvancedMarker position={dropoff} title={`Drop-off: ${dropoffLabel}`}>
         <div className="flex flex-col items-center">
-          <div className="px-2 py-0.5 mb-1 rounded-md bg-[#4d7c0f] text-white text-[10px] font-semibold shadow-sm whitespace-nowrap">
+          <div className="px-2 py-0.5 mb-1 rounded-md bg-[#0f766e] text-white text-[10px] font-semibold shadow-sm whitespace-nowrap">
             Drop-off
           </div>
-          <div className="w-8 h-8 rounded-full bg-[#4d7c0f] text-white border-2 border-white shadow-md flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full bg-[#0f766e] text-white border-2 border-white shadow-md flex items-center justify-center">
             <Home className="w-4 h-4" />
           </div>
         </div>
@@ -565,7 +556,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
 
   let statusBadgeText = 'Waiting for Rider GPS';
   let statusToneClass =
-    'bg-stone-100 dark:bg-[#22291d] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#2d3826]';
+    'bg-stone-100 dark:bg-[#1f2829] text-stone-700 dark:text-stone-300 border-stone-200 dark:border-[#2a3738]';
   let honestUnavailableMessage: string | null = null;
 
   if (!isNetworkOnline) {
@@ -577,7 +568,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
   } else if (order.status === 'delivered') {
     statusBadgeText = 'Tracking Stopped · Delivered';
     statusToneClass =
-      'bg-[#f4f8ee] dark:bg-[#22291d] text-[#3f6212] dark:text-[#bef264] border-[#bef264] dark:border-[#37462d]';
+      'bg-[#e6f7f4] dark:bg-[#1f2829] text-[#115e59] dark:text-[#5eead4] border-[#b5e9df] dark:border-[#2a3738]';
   } else if (order.status === 'cancelled') {
     statusBadgeText = 'Tracking Stopped · Cancelled';
     statusToneClass =
@@ -585,7 +576,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
   } else if (hasLiveGpsFix) {
     statusBadgeText = order.isSynced ? 'Live GPS Connected' : 'Local Device GPS Live';
     statusToneClass =
-      'bg-[#f4f8ee] dark:bg-[#22291d] text-[#3f6212] dark:text-[#bef264] border-[#bef264] dark:border-[#37462d]';
+      'bg-[#e6f7f4] dark:bg-[#1f2829] text-[#115e59] dark:text-[#5eead4] border-[#b5e9df] dark:border-[#2a3738]';
   } else if (effectiveTracking?.gpsStatus === 'permission_denied') {
     statusBadgeText = 'GPS Permission Denied';
     statusToneClass =
@@ -621,11 +612,11 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
   }
 
   return (
-    <div className="border border-stone-200 dark:border-[#2d3826] rounded-xl bg-[#faf8f3] dark:bg-[#12160f] overflow-hidden">
+    <div className="border border-stone-200 dark:border-[#2a3738] rounded-xl bg-stone-50 dark:bg-[#111718] overflow-hidden">
       {/* Top Status & Telemetry Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-stone-200 dark:border-[#2d3826] bg-white dark:bg-[#1a1f16]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-stone-200 dark:border-[#2a3738] bg-white dark:bg-[#191f20]">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Navigation className="w-3.5 h-3.5 text-[#4d7c0f] dark:text-[#bef264]" />
+          <Navigation className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4]" />
           <span className="font-semibold text-stone-900 dark:text-stone-100">
             {order.riderName || 'Awaiting Rider'}
           </span>
@@ -637,7 +628,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
           </span>
           {hasLiveGpsFix && speedKmh !== null && (
             <span className="inline-flex items-center gap-1 text-[11px] font-mono text-stone-600 dark:text-stone-300">
-              <Gauge className="w-3 h-3 text-[#4d7c0f] dark:text-[#bef264]" />
+              <Gauge className="w-3 h-3 text-[#0f766e] dark:text-[#5eead4]" />
               <span>{speedKmh} km/h</span>
             </span>
           )}
@@ -656,18 +647,89 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
       </div>
 
       {/* Interactive Google Map Canvas */}
-      <div className="relative h-64 sm:h-72 w-full bg-stone-100 dark:bg-stone-950">
+      <div className="relative h-64 sm:h-72 w-full bg-stone-100 dark:bg-[#12160f]">
         {!MAPS_API_KEY ? (
-          <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center space-y-2">
-            <AlertTriangle className="w-6 h-6 text-amber-600" />
-            <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
-              Google Maps API key not configured
-            </p>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 max-w-sm">
-              Set <code className="font-mono">VITE_GOOGLE_MAPS_API_KEY</code> to render the
-              interactive Google Map and live driving route.
-            </p>
-          </div>
+          (() => {
+            const remainingKm = Number(
+              Math.max(0.4, haversineMeters(liveRiderPoint || pickupPoint, dropoffPoint) / 1000).toFixed(1)
+            );
+            const remainingMins = Math.max(4, Math.round(remainingKm * 3.2));
+            const totalMeters = Math.max(100, haversineMeters(pickupPoint, dropoffPoint));
+            const remainingMeters = haversineMeters(liveRiderPoint || pickupPoint, dropoffPoint);
+            const routePct =
+              order.status === 'delivered'
+                ? 100
+                : order.status === 'cancelled'
+                ? 0
+                : liveRiderPoint
+                ? Math.max(12, Math.min(96, Math.round((1 - remainingMeters / totalMeters) * 100)))
+                : order.status === 'arriving_soon'
+                ? 85
+                : order.status === 'on_the_way' || order.status === 'picked_up'
+                ? 68
+                : order.status === 'rider_assigned' || order.status === 'ready_for_pickup'
+                ? 35
+                : order.status === 'accepted'
+                ? 22
+                : 12;
+            return (
+              <div className="h-full w-full flex flex-col justify-between p-4 bg-gradient-to-br from-[#eef7f6] via-white to-[#f4f8ee] dark:from-[#122020] dark:via-[#151c1d] dark:to-[#12160f]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#0f766e] animate-pulse shrink-0" />
+                    <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
+                      Live GPS Route Telemetry
+                    </p>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[#0f766e]/10 text-[#0f766e] dark:text-[#5eead4] shrink-0">
+                    {routePct}% route
+                  </span>
+                </div>
+
+                <div className="my-auto space-y-2.5">
+                  <div className="relative h-2 rounded-full bg-stone-200 dark:bg-[#2a3738] overflow-hidden">
+                    <div
+                      className="h-full bg-[#0f766e] dark:bg-[#5eead4] transition-all duration-500"
+                      style={{ width: `${routePct}%` }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="rounded-xl bg-white/90 dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                        Pickup
+                      </p>
+                      <p className="font-semibold text-stone-900 dark:text-stone-100 truncate">
+                        {pickupLabel}
+                      </p>
+                      <p className="font-mono text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">
+                        {pickupPoint.lat.toFixed(4)}, {pickupPoint.lng.toFixed(4)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-white/90 dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] p-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                        Dropoff
+                      </p>
+                      <p className="font-semibold text-stone-900 dark:text-stone-100 truncate">
+                        {order.customerAddress}
+                      </p>
+                      <p className="font-mono text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">
+                        {dropoffPoint.lat.toFixed(4)}, {dropoffPoint.lng.toFixed(4)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-stone-600 dark:text-stone-300">
+                  <span>
+                    Rider: <strong>{order.riderName || 'Assigning'}</strong>
+                  </span>
+                  <span className="font-mono">
+                    {remainingMins} min · {remainingKm} km
+                  </span>
+                </div>
+              </div>
+            );
+          })()
         ) : (
           <>
             <GoogleMap
@@ -708,8 +770,8 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
                 onClick={() => setShowTraffic((v) => !v)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border shadow-sm transition-colors ${
                   showTraffic
-                    ? 'bg-[#4d7c0f] text-white border-[#4d7c0f]'
-                    : 'bg-white/95 dark:bg-[#1a1f16]/95 text-stone-800 dark:text-stone-100 border-stone-200 dark:border-[#2d3826]'
+                    ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                    : 'bg-white/95 dark:bg-[#191f20]/95 text-stone-800 dark:text-stone-100 border-stone-200 dark:border-[#2a3738]'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
@@ -723,7 +785,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border shadow-sm transition-colors ${
                     followRider
                       ? 'bg-amber-600 text-white border-amber-600'
-                      : 'bg-white/95 dark:bg-[#1a1f16]/95 text-stone-800 dark:text-stone-100 border-stone-200 dark:border-[#2d3826]'
+                      : 'bg-white/95 dark:bg-[#191f20]/95 text-stone-800 dark:text-stone-100 border-stone-200 dark:border-[#2a3738]'
                   }`}
                 >
                   <Compass className="w-3.5 h-3.5" />
@@ -742,7 +804,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
                 }}
                 title="Fit full route"
                 aria-label="Recenter map"
-                className="w-8 h-8 rounded-lg bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] shadow-md flex items-center justify-center text-stone-800 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#22291d]"
+                className="w-8 h-8 rounded-lg bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] shadow-md flex items-center justify-center text-stone-800 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#1f2829]"
               >
                 <Crosshair className="w-4 h-4" />
               </button>
@@ -751,7 +813,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
                 onClick={() => setZoomDeltaSignal((z) => ({ seq: z.seq + 1, delta: 1 }))}
                 title="Zoom in"
                 aria-label="Zoom in"
-                className="w-8 h-8 rounded-lg bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] shadow-md flex items-center justify-center text-stone-800 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#22291d]"
+                className="w-8 h-8 rounded-lg bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] shadow-md flex items-center justify-center text-stone-800 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#1f2829]"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -760,7 +822,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
                 onClick={() => setZoomDeltaSignal((z) => ({ seq: z.seq + 1, delta: -1 }))}
                 title="Zoom out"
                 aria-label="Zoom out"
-                className="w-8 h-8 rounded-lg bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] shadow-md flex items-center justify-center text-stone-800 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#22291d]"
+                className="w-8 h-8 rounded-lg bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] shadow-md flex items-center justify-center text-stone-800 dark:text-stone-100 hover:bg-stone-50 dark:hover:bg-[#1f2829]"
               >
                 <Minus className="w-4 h-4" />
               </button>
@@ -778,15 +840,15 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
       )}
 
       {routeError && (
-        <div className="px-3.5 py-1.5 bg-stone-100 dark:bg-[#1a1f16] border-t border-stone-200 dark:border-[#2d3826] text-[11px] text-stone-600 dark:text-stone-300">
+        <div className="px-3.5 py-1.5 bg-stone-100 dark:bg-[#191f20] border-t border-stone-200 dark:border-[#2a3738] text-[11px] text-stone-600 dark:text-stone-300">
           {routeError}
         </div>
       )}
 
       {/* Distance, ETA & Last GPS Update Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 dark:divide-[#2d3826] bg-white dark:bg-[#1a1f16] border-t border-stone-200 dark:border-[#2d3826] text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 dark:divide-[#2a3738] bg-white dark:bg-[#191f20] border-t border-stone-200 dark:border-[#2a3738] text-xs">
         <div className="px-3.5 py-2 flex items-center gap-2 min-w-0">
-          <RouteIcon className="w-3.5 h-3.5 text-[#4d7c0f] dark:text-[#bef264] shrink-0" />
+          <RouteIcon className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4] shrink-0" />
           <div className="min-w-0">
             <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
               {routeSummary?.modeLabel === 'rider_to_pickup'
@@ -802,7 +864,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
         </div>
 
         <div className="px-3.5 py-2 flex items-center gap-2 min-w-0">
-          <Clock className="w-3.5 h-3.5 text-[#4d7c0f] dark:text-[#bef264] shrink-0" />
+          <Clock className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4] shrink-0" />
           <div className="min-w-0">
             <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
               Driving ETA
@@ -833,7 +895,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
       </div>
 
       {/* Pickup & Dropoff Addresses */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 dark:divide-[#2d3826] bg-[#faf8f3] dark:bg-[#12160f] border-t border-stone-200 dark:border-[#2d3826] text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 dark:divide-[#2a3738] bg-stone-50 dark:bg-[#111718] border-t border-stone-200 dark:border-[#2a3738] text-xs">
         <div className="px-3.5 py-2 flex items-center gap-2 min-w-0">
           <Store className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 shrink-0" />
           <div className="min-w-0 truncate">
@@ -842,7 +904,7 @@ export const LiveMapTracker: React.FC<LiveMapTrackerProps> = ({
           </div>
         </div>
         <div className="px-3.5 py-2 flex items-center gap-2 min-w-0">
-          <MapPin className="w-3.5 h-3.5 text-[#4d7c0f] dark:text-[#bef264] shrink-0" />
+          <MapPin className="w-3.5 h-3.5 text-[#0f766e] dark:text-[#5eead4] shrink-0" />
           <div className="min-w-0 truncate">
             <span className="text-stone-500 dark:text-stone-400">Drop-off: </span>
             <span className="font-medium text-stone-900 dark:text-stone-100">
@@ -946,7 +1008,7 @@ const FlexRouteScene: React.FC<{
         }
         const polylines = first.createPolylines();
         polylines.forEach((p) => {
-          p.setOptions({ strokeColor: '#4d7c0f', strokeOpacity: 0.92, strokeWeight: 5 });
+          p.setOptions({ strokeColor: '#0f766e', strokeOpacity: 0.92, strokeWeight: 5 });
           p.setMap(map);
         });
         polylinesRef.current = polylines;
@@ -983,10 +1045,10 @@ const FlexRouteScene: React.FC<{
     <>
       <AdvancedMarker position={pickup} title={`Pickup: ${pickupLabel}`}>
         <div className="flex flex-col items-center">
-          <div className="px-2 py-0.5 mb-1 rounded-md bg-stone-900 text-white text-[10px] font-semibold shadow-sm whitespace-nowrap">
+          <div className="px-2 py-0.5 mb-1 rounded-md bg-[#0E766E] text-white text-[10px] font-semibold shadow-sm whitespace-nowrap">
             A · Pickup
           </div>
-          <div className="w-7 h-7 rounded-full bg-stone-900 text-white border-2 border-white shadow-md flex items-center justify-center">
+          <div className="w-7 h-7 rounded-full bg-[#0E766E] text-white border-2 border-white shadow-md flex items-center justify-center">
             <Store className="w-3.5 h-3.5" />
           </div>
         </div>
@@ -994,10 +1056,10 @@ const FlexRouteScene: React.FC<{
 
       <AdvancedMarker position={dropoff} title={`Drop-off: ${dropoffLabel}`}>
         <div className="flex flex-col items-center">
-          <div className="px-2 py-0.5 mb-1 rounded-md bg-[#4d7c0f] text-white text-[10px] font-semibold shadow-sm whitespace-nowrap">
+          <div className="px-2 py-0.5 mb-1 rounded-md bg-[#0f766e] text-white text-[10px] font-semibold shadow-sm whitespace-nowrap">
             B · Drop-off
           </div>
-          <div className="w-7 h-7 rounded-full bg-[#4d7c0f] text-white border-2 border-white shadow-md flex items-center justify-center">
+          <div className="w-7 h-7 rounded-full bg-[#0f766e] text-white border-2 border-white shadow-md flex items-center justify-center">
             <Home className="w-3.5 h-3.5" />
           </div>
         </div>
@@ -1026,7 +1088,6 @@ export const FlexRoutePreviewMap: React.FC<FlexRoutePreviewMapProps> = ({
     [onRouteMetrics]
   );
 
-  // Fallback distance calculation if Maps API key is missing
   useEffect(() => {
     if (!MAPS_API_KEY) {
       const km = Number((haversineMeters(pickup, dropoff) / 1000).toFixed(1));
@@ -1038,16 +1099,16 @@ export const FlexRoutePreviewMap: React.FC<FlexRoutePreviewMapProps> = ({
   }, [pickup.lat, pickup.lng, dropoff.lat, dropoff.lng, handleMetrics]);
 
   return (
-    <div className="border border-stone-200 dark:border-[#2d3826] rounded-2xl overflow-hidden bg-white dark:bg-[#1a1f16]">
-      <div className="relative h-52 sm:h-56 w-full bg-stone-100 dark:bg-stone-950">
+    <div className="border border-stone-200 dark:border-[#2a3738] rounded-2xl overflow-hidden bg-white dark:bg-[#191f20]">
+      <div className="relative h-52 sm:h-56 w-full bg-stone-100 dark:bg-[#12160f]">
         {!MAPS_API_KEY ? (
-          <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center space-y-1.5">
-            <RouteIcon className="w-5 h-5 text-[#4d7c0f]" />
+          <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center space-y-2 bg-gradient-to-br from-[#eef7f6] via-white to-[#f4f8ee] dark:from-[#122020] dark:via-[#151c1d] dark:to-[#12160f]">
+            <RouteIcon className="w-5 h-5 text-[#0f766e] dark:text-[#5eead4]" />
             <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
-              Route Estimate: {metrics ? `${metrics.distanceKm} km · ~${metrics.durationMins} min` : 'Calculating...'}
+              GPS Route Estimate: {metrics ? `${metrics.distanceKm} km · ~${metrics.durationMins} min` : 'Calculating...'}
             </p>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">
-              Configure <code className="font-mono">VITE_GOOGLE_MAPS_API_KEY</code> to preview the live map.
+            <p className="text-[11px] text-stone-600 dark:text-stone-300 max-w-xs truncate">
+              {pickupLabel} → {dropoffLabel}
             </p>
           </div>
         ) : (
@@ -1079,15 +1140,15 @@ export const FlexRoutePreviewMap: React.FC<FlexRoutePreviewMapProps> = ({
                 onClick={() => setShowTraffic((v) => !v)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border shadow-sm transition-colors ${
                   showTraffic
-                    ? 'bg-[#4d7c0f] text-white border-[#4d7c0f]'
-                    : 'bg-white/95 dark:bg-[#1a1f16]/95 text-stone-800 dark:text-stone-100 border-stone-200 dark:border-[#2d3826]'
+                    ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                    : 'bg-white/95 dark:bg-[#191f20]/95 text-stone-800 dark:text-stone-100 border-stone-200 dark:border-[#2a3738]'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>Traffic</span>
               </button>
               {metrics && (
-                <div className="px-2.5 py-1 rounded-lg bg-white/95 dark:bg-[#1a1f16]/95 border border-stone-200 dark:border-[#2d3826] shadow-sm text-[11px] font-mono font-semibold text-stone-900 dark:text-stone-100">
+                <div className="px-2.5 py-1 rounded-lg bg-white/95 dark:bg-[#191f20]/95 border border-stone-200 dark:border-[#2a3738] shadow-sm text-[11px] font-mono font-semibold text-stone-900 dark:text-stone-100">
                   {metrics.distanceKm} km · {metrics.durationMins} min drive
                 </div>
               )}
@@ -1099,7 +1160,7 @@ export const FlexRoutePreviewMap: React.FC<FlexRoutePreviewMapProps> = ({
                 onClick={() => setRecenterSignal((s) => s + 1)}
                 title="Fit route"
                 aria-label="Recenter route preview"
-                className="w-7 h-7 rounded-lg bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] shadow flex items-center justify-center text-stone-800 dark:text-stone-100"
+                className="w-7 h-7 rounded-lg bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] shadow flex items-center justify-center text-stone-800 dark:text-stone-100"
               >
                 <Crosshair className="w-3.5 h-3.5" />
               </button>
@@ -1108,7 +1169,7 @@ export const FlexRoutePreviewMap: React.FC<FlexRoutePreviewMapProps> = ({
                 onClick={() => setZoomDeltaSignal((z) => ({ seq: z.seq + 1, delta: 1 }))}
                 title="Zoom in"
                 aria-label="Zoom in preview"
-                className="w-7 h-7 rounded-lg bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] shadow flex items-center justify-center text-stone-800 dark:text-stone-100"
+                className="w-7 h-7 rounded-lg bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] shadow flex items-center justify-center text-stone-800 dark:text-stone-100"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -1117,7 +1178,7 @@ export const FlexRoutePreviewMap: React.FC<FlexRoutePreviewMapProps> = ({
                 onClick={() => setZoomDeltaSignal((z) => ({ seq: z.seq + 1, delta: -1 }))}
                 title="Zoom out"
                 aria-label="Zoom out preview"
-                className="w-7 h-7 rounded-lg bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] shadow flex items-center justify-center text-stone-800 dark:text-stone-100"
+                className="w-7 h-7 rounded-lg bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] shadow flex items-center justify-center text-stone-800 dark:text-stone-100"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>

@@ -19,9 +19,9 @@ export const GlobalLoadingOverlay: React.FC<GlobalLoadingOverlayProps> = ({
       aria-busy="true"
       className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-neutral-950/35 backdrop-blur-[1.5px] transition-opacity"
     >
-      <div className="bg-white dark:bg-[#1a1f16] border border-stone-200 dark:border-[#2d3826] rounded-2xl shadow-xl px-5 py-4 flex items-center gap-3 max-w-xs w-full">
-        <div className="w-9 h-9 rounded-xl bg-[#f4f8ee] dark:bg-[#22291d] border border-[#bef264]/70 dark:border-[#37462d] flex items-center justify-center shrink-0">
-          <Loader2 className="w-5 h-5 text-[#4d7c0f] dark:text-[#bef264] animate-spin motion-reduce:animate-none" />
+      <div className="bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl shadow-xl px-5 py-4 flex items-center gap-3 max-w-xs w-full">
+        <div className="w-9 h-9 rounded-xl bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#ccf0ea] dark:border-[#2a3738] flex items-center justify-center shrink-0">
+          <Loader2 className="w-5 h-5 text-[#0f766e] dark:text-[#5eead4] animate-spin motion-reduce:animate-none" />
         </div>
         <div className="min-w-0">
           <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">

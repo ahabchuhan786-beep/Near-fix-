@@ -1,6 +1,16 @@
 export type SystemApp = 'customer' | 'merchant' | 'rider';
 
-export type CustomerTab = 'home' | 'explore' | 'dropr_custom' | 'orders' | 'account';
+export type CustomerTab =
+  | 'home'
+  | 'explore'
+  | 'category'
+  | 'section'
+  | 'product'
+  | 'shop'
+  | 'dropr_custom'
+  | 'reels'
+  | 'orders'
+  | 'account';
 export type MerchantTab = 'dashboard' | 'orders' | 'products' | 'earnings' | 'account';
 export type RiderTab = 'home' | 'deliveries' | 'earnings' | 'history' | 'account';
 export type AccountPanelId =
@@ -40,6 +50,17 @@ export interface SavedAddress {
   recipientName?: string;
 }
 
+export interface ActiveLocationState {
+  mode: 'live' | 'custom' | 'saved';
+  label: string;
+  detail: string;
+  lat?: number;
+  lng?: number;
+  accuracy?: number | null;
+  continuous?: boolean;
+  updatedAt?: string;
+}
+
 export type DeliverySpeed = 'express' | 'standard' | 'scheduled';
 export type DeliveryFleetMode = 'nearfix_fleet' | 'shop_own';
 export type PricingMode = 'normal' | 'flex';
@@ -71,6 +92,8 @@ export type PaymentMethod =
   | 'easypaisa'
   | 'bank_transfer'
   | 'card';
+
+export type PayoutMethod = 'jazzcash' | 'easypaisa' | 'bank_transfer';
 
 export type OrderStatus =
   | 'awaiting_quote'
@@ -121,9 +144,23 @@ export interface CategoryMeta {
 
 export interface Shop {
   id: string;
+  ownerUid?: string;
+  isSynced?: boolean;
   name: string;
+  tagline?: string;
+  image?: string;
   category: string;
   zone: KarachiZone;
+  address?: string;
+  phone?: string;
+  ownerName?: string;
+  offeringType?: 'products' | 'services' | 'both';
+  businessNtn?: string;
+  payoutMethod?: PayoutMethod;
+  payoutAccount?: string;
+  fulfilledCount?: number;
+  responseRatePct?: number;
+  withdrawnPkr?: number;
   distanceKm?: number;
   etaMinutes: number;
   minOrderPkr: number;
@@ -142,11 +179,17 @@ export interface Shop {
 
 export interface Product {
   id: string;
+  ownerUid?: string;
+  isSynced?: boolean;
   shopId: string;
   name: string;
   brand?: string;
   category: string;
   subcategory?: string;
+  listingType?: 'product' | 'service';
+  serviceDuration?: string;
+  highlights?: string[];
+  deliveryNote?: string;
   pricePkr: number;
   discountPricePkr?: number;
   unit: string;
@@ -162,6 +205,9 @@ export interface Product {
   isNewArrival?: boolean;
   isFlashSale?: boolean;
   note?: string;
+  sourceProductId?: string;
+  sourceShopId?: string;
+  sourceShopName?: string;
 }
 
 export interface FeaturedCollection {
@@ -243,14 +289,18 @@ export interface RequestChatMessage {
 }
 
 export interface CustomQuote {
+  id?: string;
+  orderId?: string;
   shopId: string;
   shopName: string;
+  merchantUid?: string;
   quotedPricePkr: number;
   etaMinutes?: number;
   note: string;
   alternativeSuggestion?: string;
   counterOfferPkr?: number;
   counterStatus?: 'pending' | 'accepted';
+  status?: 'pending' | 'accepted' | 'declined';
 }
 
 export interface Order {
@@ -265,6 +315,7 @@ export interface Order {
   estimatedMins?: number;
   customerUid?: string;
   customerName?: string;
+  shopOwnerUid?: string | null;
   customerAddress: KarachiZone;
   customerStreet: string;
   dropoffLat?: number;
@@ -354,6 +405,32 @@ export interface WalletTransaction {
   amountPkr: number;
   type: 'credit' | 'debit';
   date: string;
+  method?: string;
+  destination?: string;
+  referenceId?: string;
+  category?: 'deposit' | 'withdrawal' | 'order' | 'refund' | 'cashback' | 'payout';
+  status?: 'completed' | 'processing';
+  createdAtMs?: number;
+  isSynced?: boolean;
+}
+
+export interface WalletActionResult {
+  ok: boolean;
+  referenceId?: string;
+  status?: 'processing' | 'completed';
+  error?: string;
+}
+
+export interface SellerPayoutRecord {
+  id: string;
+  shopId: string;
+  shopName: string;
+  amountPkr: number;
+  method: 'jazzcash' | 'easypaisa' | 'bank_transfer';
+  destination: string;
+  referenceId: string;
+  status: 'completed' | 'processing';
+  createdAt: string;
 }
 
 export interface PromoCode {
@@ -443,6 +520,7 @@ export interface CustomerProfile {
   phone: string;
   email: string;
   avatarUrl?: string;
+  coverUrl?: string;
   verified: boolean;
   identityVerified: boolean;
   twoStepEnabled: boolean;
@@ -461,6 +539,8 @@ export interface CustomerProfile {
   rewardPoints: number;
   isDeactivated: boolean;
   blockedShops: string[];
+  buyerBio?: string;
+  buyerTier?: string;
 }
 
 export interface BrandProposal {

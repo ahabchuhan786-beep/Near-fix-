@@ -61,7 +61,6 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
     [threadOrders, selectedOrderId]
   );
 
-  // Auto-select sensible default channel when switching orders
   useEffect(() => {
     if (!selectedOrder) return;
     if (selectedOrder.riderName) {
@@ -74,7 +73,6 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
     setCallOverlay(null);
   }, [selectedOrder?.id, selectedOrder?.riderName, selectedOrder?.shopId, selectedOrder?.type]);
 
-  // Close when clicking outside
   useEffect(() => {
     if (!isOpen) return;
     const handleOutside = (e: MouseEvent) => {
@@ -86,7 +84,6 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [isOpen]);
 
-  // Real-time Firestore listener for synced customer <-> rider chat
   const canUseSyncedChat = Boolean(
     isOpen &&
       selectedOrder?.isSynced &&
@@ -142,22 +139,22 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        aria-label="Open customer messages and calls"
+        aria-label="Messages and calls"
+        title="Messages"
         aria-expanded={isOpen}
-        className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-xl border transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
+        className={`relative inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 ${
           isOpen
-            ? 'bg-[#4d7c0f] text-white border-[#4d7c0f]'
-            : 'bg-neutral-100 dark:bg-stone-800 hover:bg-neutral-200 dark:hover:bg-stone-700 text-neutral-800 dark:text-stone-100 border-neutral-200 dark:border-stone-700'
+            ? 'bg-[#0f766e] text-white border-[#0f766e]'
+            : 'bg-stone-100 dark:bg-[#1f2829] hover:bg-stone-200 dark:hover:bg-[#2a3738] text-stone-800 dark:text-stone-100 border-stone-200 dark:border-[#2a3738]'
         }`}
       >
-        <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-        <span className="hidden sm:inline">Messages</span>
+        <MessageSquare className="w-4 h-4 shrink-0" />
         {activeChatsCount > 0 && (
           <span
-            className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold flex items-center justify-center ${
+            className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold flex items-center justify-center tabular-nums ${
               isOpen
-                ? 'bg-white text-[#3f6212]'
-                : 'bg-[#4d7c0f] text-white'
+                ? 'bg-amber-400 text-stone-950'
+                : 'bg-[#0f766e] text-white'
             }`}
           >
             {activeChatsCount}
@@ -166,16 +163,16 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
       </button>
 
       {isOpen && (
-        <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-14 sm:top-11 z-50 sm:w-[440px] max-w-[calc(100vw-1rem)] bg-white dark:bg-[#1a1f16] border border-neutral-200 dark:border-[#2d3826] rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
+        <div className="fixed sm:absolute left-2 right-2 sm:left-auto sm:right-0 top-14 sm:top-11 z-50 sm:w-[440px] max-w-[calc(100vw-1rem)] bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
           {/* Header Bar */}
-          <div className="px-3.5 py-2.5 border-b border-neutral-200 dark:border-[#2d3826] bg-[#faf8f3] dark:bg-[#12160f] flex items-center justify-between gap-2">
+          <div className="px-3.5 py-2.5 border-b border-stone-200 dark:border-[#2a3738] bg-stone-50 dark:bg-[#111718] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <MessageSquare className="w-4 h-4 text-[#4d7c0f] dark:text-[#bef264] shrink-0" />
+              <MessageSquare className="w-4 h-4 text-[#0f766e] dark:text-[#5eead4] shrink-0" />
               <div className="min-w-0">
-                <h2 className="text-xs font-semibold text-neutral-900 dark:text-stone-100 truncate">
+                <h2 className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
                   {brandName} Messages &amp; Calls
                 </h2>
-                <p className="text-[11px] text-neutral-500 dark:text-stone-400 truncate">
+                <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
                   Direct Rider, Shop &amp; Support communication
                 </p>
               </div>
@@ -185,20 +182,20 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label="Close messages"
-              className="p-1.5 rounded-lg text-neutral-500 dark:text-stone-400 hover:bg-neutral-200/70 dark:hover:bg-[#232b1c]"
+              className="p-1.5 rounded-lg text-stone-500 dark:text-stone-400 hover:bg-stone-200/70 dark:hover:bg-[#1f2829]"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {threadOrders.length === 0 ? (
-            <div className="p-6 text-center text-xs text-neutral-500 dark:text-stone-400">
+            <div className="p-6 text-center text-xs text-stone-500 dark:text-stone-400">
               Place an order or post a Flex request to chat with riders and shops here.
             </div>
           ) : (
             <>
               {/* Horizontal Order Thread Selector */}
-              <div className="px-3 py-2 border-b border-neutral-200 dark:border-[#2d3826] flex items-center gap-1.5 overflow-x-auto bg-white dark:bg-[#1a1f16]">
+              <div className="px-3 py-2 border-b border-stone-200 dark:border-[#2a3738] flex items-center gap-1.5 overflow-x-auto bg-white dark:bg-[#191f20]">
                 {threadOrders.map((ord) => {
                   const active = selectedOrder?.id === ord.id;
                   return (
@@ -208,21 +205,21 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
                       onClick={() => setSelectedOrderId(ord.id)}
                       className={`px-2.5 py-1.5 rounded-xl border text-left transition-colors shrink-0 ${
                         active
-                          ? 'border-[#4d7c0f] bg-[#f4f8ee] dark:bg-[#22291d]'
-                          : 'border-neutral-200 dark:border-[#2d3826] bg-[#faf8f3] dark:bg-[#12160f] hover:border-neutral-300'
+                          ? 'border-[#0f766e] bg-[#e6f7f4] dark:bg-[#1f2829]'
+                          : 'border-stone-200 dark:border-[#2a3738] bg-stone-50 dark:bg-[#111718] hover:border-stone-300'
                       }`}
                     >
                       <div className="flex items-center gap-1.5 text-[11px]">
-                        <span className="font-mono font-semibold text-neutral-900 dark:text-stone-100">
+                        <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
                           #{ord.id}
                         </span>
                         {ord.isSynced && (
-                          <span className="text-[9px] font-semibold text-[#4d7c0f] dark:text-[#bef264]">
+                          <span className="text-[9px] font-semibold text-[#0f766e] dark:text-[#5eead4]">
                             Live
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] text-neutral-500 dark:text-stone-400 truncate max-w-[110px]">
+                      <p className="text-[10px] text-stone-500 dark:text-stone-400 truncate max-w-[110px]">
                         {ord.riderName || ord.shopName || ord.productName || 'Order Chat'}
                       </p>
                     </button>
@@ -233,14 +230,14 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
               {selectedOrder && (
                 <div className="p-3 space-y-2.5">
                   {/* Active Contact Card + One-Tap Call Actions */}
-                  <div className="p-2.5 rounded-xl bg-[#faf8f3] dark:bg-[#12160f] border border-neutral-200 dark:border-[#2d3826] flex flex-wrap items-center justify-between gap-2">
+                  <div className="p-2.5 rounded-xl bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-neutral-900 dark:text-stone-100 truncate">
+                      <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
                         {selectedOrder.riderName
                           ? `${selectedOrder.riderName} · ${selectedOrder.riderVehicle || 'Rider'}`
                           : selectedOrder.shopName || `${brandName} Concierge`}
                       </p>
-                      <p className="text-[11px] text-neutral-500 dark:text-stone-400 truncate">
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
                         Order #{selectedOrder.id} · OTP {selectedOrder.deliveryOtp}
                       </p>
                     </div>
@@ -252,7 +249,7 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
                           onClick={() =>
                             setCallOverlay((prev) => (prev === 'rider' ? null : 'rider'))
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] rounded-lg whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] rounded-lg whitespace-nowrap"
                         >
                           <Phone className="w-3 h-3" />
                           <span>Call Rider</span>
@@ -263,9 +260,9 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
                         onClick={() =>
                           setCallOverlay((prev) => (prev === 'shop' ? null : 'shop'))
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-neutral-800 dark:text-stone-200 bg-white dark:bg-[#1a1f16] border border-neutral-200 dark:border-[#2d3826] hover:border-[#4d7c0f] rounded-lg whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-stone-800 dark:text-stone-200 bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] hover:border-[#0f766e] rounded-lg whitespace-nowrap"
                       >
-                        <PhoneCall className="w-3 h-3 text-[#4d7c0f] dark:text-[#bef264]" />
+                        <PhoneCall className="w-3 h-3 text-[#0f766e] dark:text-[#5eead4]" />
                         <span>{selectedOrder.shopName ? 'Call Shop' : 'Helpline'}</span>
                       </button>
                     </div>
@@ -273,20 +270,20 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
 
                   {/* Interactive Call Sheet */}
                   {callOverlay && (
-                    <div className="p-2.5 rounded-xl bg-[#f4f8ee] dark:bg-[#22291d] border border-[#bef264] dark:border-[#37462d] flex items-center justify-between gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl bg-[#e6f7f4] dark:bg-[#1f2829] border border-[#b5e9df] dark:border-[#2a3738] flex items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
-                        <p className="font-semibold text-neutral-900 dark:text-stone-100">
+                        <p className="font-semibold text-stone-900 dark:text-stone-100">
                           {callOverlay === 'rider'
                             ? `Call ${selectedOrder.riderName || 'Rider'}`
                             : `Call ${selectedOrder.shopName || `${brandName} Support`}`}
                         </p>
-                        <p className="font-mono text-[11px] text-neutral-600 dark:text-stone-300">
+                        <p className="font-mono text-[11px] text-stone-600 dark:text-stone-300">
                           {callOverlay === 'rider' ? riderPhone : shopPhone}
                         </p>
                       </div>
                       <a
                         href={`tel:${(callOverlay === 'rider' ? riderPhone : shopPhone).replace(/\s+/g, '')}`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] rounded-lg whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] rounded-lg whitespace-nowrap shrink-0"
                       >
                         <Phone className="w-3 h-3" />
                         <span>Dial Now</span>
@@ -296,14 +293,14 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
 
                   {/* Channel Switcher */}
                   <div className="flex items-center justify-between gap-2">
-                    <div className="inline-flex gap-1 bg-[#faf8f3] dark:bg-[#12160f] p-1 rounded-xl border border-neutral-200 dark:border-[#2d3826] text-[11px]">
+                    <div className="inline-flex gap-1 bg-stone-50 dark:bg-[#111718] p-1 rounded-xl border border-stone-200 dark:border-[#2a3738] text-[11px]">
                       <button
                         type="button"
                         onClick={() => setChannel('rider')}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap ${
                           channel === 'rider'
-                            ? 'bg-[#4d7c0f] text-white'
-                            : 'text-neutral-600 dark:text-stone-300'
+                            ? 'bg-[#0f766e] text-white'
+                            : 'text-stone-600 dark:text-stone-300'
                         }`}
                       >
                         <Truck className="w-3 h-3" />
@@ -312,10 +309,10 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
                       <button
                         type="button"
                         onClick={() => setChannel('merchant')}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap ${
                           channel === 'merchant'
-                            ? 'bg-[#4d7c0f] text-white'
-                            : 'text-neutral-600 dark:text-stone-300'
+                            ? 'bg-[#0f766e] text-white'
+                            : 'text-stone-600 dark:text-stone-300'
                         }`}
                       >
                         <Store className="w-3 h-3" />
@@ -324,10 +321,10 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
                       <button
                         type="button"
                         onClick={() => setChannel('support')}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap ${
                           channel === 'support'
-                            ? 'bg-[#4d7c0f] text-white'
-                            : 'text-neutral-600 dark:text-stone-300'
+                            ? 'bg-[#0f766e] text-white'
+                            : 'text-stone-600 dark:text-stone-300'
                         }`}
                       >
                         <ShieldCheck className="w-3 h-3" />
@@ -342,7 +339,7 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
                           onOpenOrder(selectedOrder.id);
                           setIsOpen(false);
                         }}
-                        className="text-[11px] font-semibold text-[#4d7c0f] dark:text-[#bef264] hover:underline whitespace-nowrap"
+                        className="text-[11px] font-semibold text-[#0f766e] dark:text-[#5eead4] hover:underline whitespace-nowrap"
                       >
                         Track Order
                       </button>
@@ -351,16 +348,16 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
 
                   {/* Live Sync Indicator */}
                   {canUseSyncedChat && channel === 'rider' && (
-                    <div className="flex items-center gap-1.5 text-[10px] text-[#3f6212] dark:text-[#bef264]">
+                    <div className="flex items-center gap-1.5 text-[10px] text-[#0f766e] dark:text-[#5eead4]">
                       <CheckCircle2 className="w-3 h-3 shrink-0" />
                       <span>Real-time cloud chat active between Customer &amp; Rider</span>
                     </div>
                   )}
 
                   {/* Messages Feed */}
-                  <div className="h-44 overflow-y-auto space-y-2 p-2.5 rounded-xl bg-[#faf8f3] dark:bg-[#12160f] border border-neutral-200 dark:border-[#2d3826]">
+                  <div className="h-44 overflow-y-auto space-y-2 p-2.5 rounded-xl bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738]">
                     {activeMessages.length === 0 ? (
-                      <div className="h-full flex items-center justify-center text-center text-[11px] text-neutral-500 dark:text-stone-400 px-4">
+                      <div className="h-full flex items-center justify-center text-center text-[11px] text-stone-500 dark:text-stone-400 px-4">
                         No messages on this thread yet. Send a quick note or tap a shortcut below.
                       </div>
                     ) : (
@@ -374,8 +371,8 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
                             key={msg.id}
                             className={`p-2 rounded-xl text-xs max-w-[85%] ${
                               isMine
-                                ? 'bg-[#4d7c0f] text-white ml-auto'
-                                : 'bg-white dark:bg-[#1a1f16] border border-neutral-200 dark:border-[#2d3826] text-neutral-900 dark:text-stone-100 mr-auto'
+                                ? 'bg-[#0f766e] text-white ml-auto'
+                                : 'bg-white dark:bg-[#191f20] border border-stone-200 dark:border-[#2a3738] text-stone-900 dark:text-stone-100 mr-auto'
                             }`}
                           >
                             {!isMine && (
@@ -399,7 +396,7 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
                         type="button"
                         disabled={isSending}
                         onClick={() => void handleSend(qr)}
-                        className="px-2 py-1 text-[11px] bg-[#faf8f3] dark:bg-[#12160f] hover:bg-[#f4f8ee] dark:hover:bg-[#22291d] border border-neutral-200 dark:border-[#2d3826] rounded-lg text-neutral-700 dark:text-stone-300 whitespace-nowrap shrink-0"
+                        className="px-2 py-1 text-[11px] bg-stone-50 dark:bg-[#1f2829] hover:bg-[#e6f7f4] dark:hover:bg-[#2a3738] border border-stone-200 dark:border-[#2a3738] rounded-lg text-stone-700 dark:text-stone-300 whitespace-nowrap shrink-0"
                       >
                         {qr}
                       </button>
@@ -419,13 +416,13 @@ export const HeaderMessagesBox: React.FC<HeaderMessagesBoxProps> = ({
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       placeholder={`Message ${channel === 'merchant' ? 'shop' : channel}...`}
-                      className="flex-1 px-3 py-2 text-xs bg-[#faf8f3] dark:bg-[#12160f] border border-neutral-200 dark:border-[#2d3826] rounded-xl text-neutral-900 dark:text-stone-100 placeholder:text-neutral-400 focus:bg-white dark:focus:bg-[#1a1f16] focus:outline-none focus:border-[#4d7c0f]"
+                      className="flex-1 px-3 py-2 text-xs bg-stone-50 dark:bg-[#111718] border border-stone-200 dark:border-[#2a3738] rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-[#191f20] focus:outline-none focus:border-[#0f766e]"
                     />
                     <button
                       type="submit"
                       disabled={isSending || !draft.trim()}
                       aria-label="Send message"
-                      className="inline-flex items-center justify-center gap-1 px-3.5 py-2 text-xs font-semibold text-white bg-[#4d7c0f] hover:bg-[#3f6212] disabled:opacity-50 rounded-xl whitespace-nowrap"
+                      className="inline-flex items-center justify-center gap-1 px-3.5 py-2 text-xs font-semibold text-white bg-[#0f766e] hover:bg-[#115e59] disabled:opacity-50 rounded-xl whitespace-nowrap"
                     >
                       {isSending ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />

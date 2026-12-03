@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ShoppingBasket,
   Utensils,
@@ -9,6 +9,7 @@ import {
   Gift,
   Package,
 } from 'lucide-react';
+import { resolveDemoImage } from '../data/demoImages';
 
 interface ImageWithFallbackProps {
   src?: string;
@@ -35,18 +36,23 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   className = 'w-full h-full object-cover',
   label,
 }) => {
+  const resolvedSrc = resolveDemoImage(src, category);
   const [failed, setFailed] = useState(false);
 
-  if (!src || failed) {
+  useEffect(() => {
+    setFailed(false);
+  }, [resolvedSrc]);
+
+  if (!resolvedSrc || failed) {
     const Icon = CATEGORY_ICONS[category] || Package;
     return (
       <div
         role="img"
         aria-label={alt}
-        className="w-full h-full flex flex-col items-center justify-center bg-stone-100 text-stone-500 p-4 select-none"
+        className="w-full h-full flex flex-col items-center justify-center bg-stone-100 dark:bg-[#1f2829] text-stone-500 dark:text-stone-400 p-4 select-none"
       >
-        <Icon className="w-7 h-7 stroke-[1.5] text-stone-400 mb-2" />
-        <span className="text-xs font-medium text-stone-500 text-center line-clamp-2">
+        <Icon className="w-7 h-7 stroke-[1.5] text-stone-400 dark:text-stone-500 mb-2" />
+        <span className="text-xs font-medium text-stone-500 dark:text-stone-400 text-center line-clamp-2">
           {label || alt}
         </span>
       </div>
@@ -55,7 +61,7 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
